@@ -1,24 +1,28 @@
-// The same grading rules are exercised by the browser and the regression suite.
+// Match data and sequence order, including the key of each grouping.
+function sameResult(a,b){
+ if(Array.isArray(a)&&Array.isArray(b)){
+  return a.Key===b.Key&&a.length===b.length&&a.every((v,i)=>sameResult(v,b[i]))
+ }
+ return a===b
+}
 function grade(index,source,course,engine){
  const {data,quests}=course
  const q=quests[index],run=engine.compile(source),expected=engine.compile(q.solution)
- const env=data(index),result=run(env)
- const required=q.topic.split(' + ').filter(m=>m!=='Count'||q.topic==='Count')
+ const env=data(index),result=run(env),target=expected(env)
+ const required=q.topic.split(' + ')
  const missing=required.find(m=>!run.ops.includes(m))
- function same(a,b){
-  if(Array.isArray(a)&&Array.isArray(b)){
-   return a.Key===b.Key&&a.length===b.length&&a.every((v,i)=>same(v,b[i]))
-  }
-  return a===b
- }
- if(!same(result,expected(env)))return {result,status:'mismatch'}
  if(missing)return {result,status:'required',missing}
+ if(!sameResult(result,target))return {result,target,status:'mismatch'}
  for(let seed=1;seed<=16;seed++){
   const alt=data(index,seed),reference=expected(alt)
+  let actual
   try{
-   if(same(run(alt),reference))continue
-  }catch{}
-  return {result,status:'other'}
+   actual=run(alt)
+   if(sameResult(actual,reference))continue
+  }catch(error){
+   return {result,status:'other',failure:{env:alt,error}}
+  }
+  return {result,status:'other',failure:{env:alt,actual,reference}}
  }
  return {result,status:'ok'}
 }

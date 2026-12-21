@@ -193,7 +193,7 @@ const campaign=(()=>{
  const names='Mira Rolf Iris Sora Edan Finn Vera Lux Kira Leon Ada Bram Luna Kai Tara Uma Nell Boris Orin Pax Nico Ren Aria Dax Finnick'.split(' ')
  function data(i,seed=0){
   const q=quests[i],topic=q.topic
-  const n=seed?5+seed%4:Math.min(8,5+Math.floor(i/9))
+  const n=seed===16?12:seed?5+seed%4:Math.min(8,5+Math.floor(i/9))
   const heroes=Array.from({length:n},(_,j)=>{
    const k=i*7+j*3+seed*11
    const h={Name:names[k%names.length],Class:['Archer','Mage','Warrior'][(i+j+seed)%3],Level:3+(k*7+seed*j)%16}
@@ -214,6 +214,11 @@ const campaign=(()=>{
    if(i===29)heroes.forEach((h,j)=>h.Mana=[60,30,40,25,80,10,90,35][j])
   }
   if(i===23&&seed===1)heroes.forEach(h=>h.Level=Math.max(h.Level,8))
+  // Deliberate edge cases: equal primary keys, inclusive limits and weak leaders.
+  if(i===1&&seed===6)heroes.forEach((h,j)=>{h.Class='Mage';h.Level=j===0?7:6})
+  if(i===4&&seed===3)heroes.forEach((h,j)=>h.Level=j+8)
+  if(i===5&&seed===4)heroes.forEach((h,j)=>{h.Class='Mage';h.Mana=38+j})
+  if(i===42&&seed===5)heroes.forEach((h,j)=>{h.Level=j<2?8:7;h.Power=30})
   if(i===22&&seed===2)heroes.forEach(h=>h.Mana=10)
   if(i===31&&seed===1)heroes.forEach(h=>h.Level=4)
   if(i===33&&seed===1)heroes[0].Mana=90
@@ -231,4 +236,3 @@ const campaign=(()=>{
  return {quests,chapters,data}
 })()
 if(typeof module!=='undefined')module.exports=campaign
-

@@ -133,6 +133,7 @@ const Linq=(()=>{
     if(['Count','LongCount','Sum','Min','Max','Average','Any'].includes(key)&&take('(')){
      const selector=peek()===')'?null:lambda()
      need(')')
+     ops.push(key)
      return (...a)=>execute(a[idx],[[key,selector]])
     }
     const length=peek()==='.'&&ts[i+1]==='Length'

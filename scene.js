@@ -1,5 +1,5 @@
 const stage=(()=>{
- const canvas=document.querySelector('canvas'),ctx=canvas.getContext('2d')
+ const canvas=document.querySelector('#battle'),ctx=canvas.getContext('2d')
  const backdrop=document.createElement('canvas')
  backdrop.width=320;backdrop.height=170
  let scene="",questIndex=-1,pen=ctx,level=-1,party=[],start=null,last=-1,night=false
@@ -179,6 +179,79 @@ const stage=(()=>{
    r(x+Math.cos(a)*dist,y+Math.sin(a)*dist+age*age*26,age<.3?2:1,2,k%2?white:c)
   }
  }
+ function failMark(x,y,missing=false){
+  disc(x,y,5,ink)
+  const c=missing?'#ffe786':'#ff8294'
+  if(missing){
+   r(x-1,y-3,2,4,c);r(x-1,y+2,2,1,c)
+  }else{
+   line(x-2,y-2,x+1,y+1,c,2);line(x-2,y+1,x+1,y-2,c,2)
+  }
+ }
+ // Failed selections travel out and back. No victory scene can run during a failure.
+ function failedAttempt(t,clock){
+  const {extra,missing}=api.failure
+  const ids=api.selected
+  const clash=scene==='duel',spell=scene==='magic'
+  const focus=extra.length||missing.length?extra:ids
+  const impact=1.38,back=ease((t-1.6)/.89)
+  const move=ease(t/.84)*(1-back)
+  const hit=Math.sin(Math.PI*clamp((t-impact)/.4))
+  const red='#ff6965'
+  if(clash){
+   const dash=ids.length?ease((t-1.12)/.26)-ease((t-1.5)/.42):0
+   const bx=252-22*dash
+   ctx.save();ctx.translate(bx,106);ctx.scale(-1,1)
+   hero(0,0,'Bandit',0,dash);ctx.restore()
+   r(bx-14,66,28,5,ink);r(bx-13,67,26,3,red)
+   if(dash>0){
+    line(bx-7,97,bx-11-17*dash,82+15*dash,ink,4)
+    line(bx-7,97,bx-11-17*dash,82+15*dash,white,2)
+   }
+  }else if(spell){
+   r(146,102,28,5,ink);r(150,107,20,7,'#61507a')
+   r(148,99,24,4,gold);r(159,98,2,6,'#a74654')
+   if(t<impact)star(160,94-move*25,'#78f8ff',5)
+   burst(160,69,t-impact,red)
+   if(t>impact)failMark(160,83)
+  }else{
+   const dy=6*Math.sin(Math.PI*clamp(t/1.1))
+   r(121,85-dy,78,5,ink)
+   r(123,86-dy,74,2,red)
+   if(t>1.1)failMark(160,73)
+   burst(160,83,t-impact,red)
+  }
+  const sprites=party.map((h,j)=>{
+   let x=origin(j),y=150,speed=0
+   const pos=ids.indexOf(j),wrong=focus.includes(j)
+   if(pos>=0){
+    let target=spread(pos,ids.length)
+    if(clash)target=205-39*(ids.length-pos-1)
+    if(spell)target+=target>160?18:-18
+    x+=(target-x)*move
+    y-=move*(clash?44:38)
+    if(wrong){x-=hit*10;y-=hit*7}
+    speed=move>0&&move<1?Math.sin(t*23):0
+   }
+   return {x,y,j,h,speed,wrong}
+  }).sort((a,b)=>a.y-b.y)
+  for(const {x,y,h,j,speed,wrong} of sprites){
+   ctx.save()
+   ctx.translate(x,y+Math.sin(clock*3+j)*.5)
+   if(wrong)ctx.rotate(-.16*hit)
+   hero(0,0,h.Class,j,speed)
+   if(wrong&&clash&&h.Class==='Mage'&&t>.82&&t<impact){
+    const u=clamp((t-.82)/.56)
+    star(13+(226-x-13)*u,-19-Math.sin(u*Math.PI)*8,'#68ebf7',3)
+   }
+   if(wrong)burst(4,-17,t-impact,red)
+   if(t>impact&&wrong)failMark(0,-46)
+   if(missing.includes(j)&&t>1.9)failMark(0,-46,true)
+   ctx.restore()
+  }
+  if(!motion.matches&&last<impact&&t>=impact)tone([174,130,98])
+  last=t
+ }
  function paint(now){
   if(!party.length)return
   const playing=start!==null,t=playing?(motion.matches?8:Math.max(0,(now-start)/1000)):0
@@ -190,6 +263,7 @@ const stage=(()=>{
    const x=(k*43+clock*(3+k%4))%330
    r(x,46+(k*31)%60+4*Math.sin(clock+k),2,1,night?'#ffe89a':'#fffad085')
   }
+  if(playing&&api.failure){failedAttempt(t,clock);return}
   if(scene==='gate'&&playing){
    const open=mix(0,17,t/.7)
    r(152,88,17,open,gold)
@@ -350,20 +424,20 @@ const stage=(()=>{
   }
  }
  const api={
-  selected:[],value:null,
+  selected:[],value:null,failure:null,
   reset(i,heroes){
    if(questIndex!==i||!party.length){
     questIndex=i;scene=i<0?'intro':quests[i].scene
     level=({duel:1,magic:2,beacon:3,podium:4})[scene]??0
     landscape()
    }
-   party=heroes;start=null;this.selected=[];paint(performance.now())
+   party=heroes;start=null;this.selected=[];this.failure=null;paint(performance.now())
   },
-  play(){start=performance.now();last=-1;paint(start)}
+  play(failure=null){this.failure=failure;start=performance.now();last=-1;paint(start)}
  }
  let previous=-1000
  function frame(now){
-  if(!motion.matches&&(start!==null&&last<5||now-previous>=32)){
+  if(!canvas.closest('[hidden]')&&!motion.matches&&(start!==null&&last<5||now-previous>=32)){
    paint(now);previous=now
   }
   requestAnimationFrame(frame)
