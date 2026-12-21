@@ -128,7 +128,7 @@ tr.omitted td:first-child:before{content:'! ';color:#88570a}
 .actions button{white-space:nowrap}
 #model{box-shadow:none;border:0;margin:0;padding:14px 18px;border-radius:0}
 #model summary{font-size:14px}
-#model pre,#examples{margin:12px 0 0;padding:12px 15px;overflow:auto;background:#242538;border-radius:7px;color:#c0f1e3;font:14px/1.45 Consolas,monospace}
+#model pre,#examples,#queryExample{margin:12px 0 0;padding:12px 15px;overflow:auto;background:#242538;border-radius:7px;color:#c0f1e3;font:14px/1.45 Consolas,monospace}
 #task{padding:22px}
 #number{display:inline-block;line-height:1.45}
 #guide{max-width:85ch}
@@ -343,3 +343,5 @@ dialog::backdrop{background:#241c40a8}
 #reviewMode a{color:#52368a;font-weight:600}
 #contents pre{background:#242538;border-radius:8px;color:#c0f1e3;padding:12px;white-space:pre-wrap;overflow-wrap:anywhere;font:15px/1.5 Consolas,monospace}
 @media(max-width:390px){.welcome h1{font-size:clamp(34px,10.8vw,42px)}}
+#methodExampleLabel,#syntaxPair{display:block;color:#593aa1;margin-top:16px}
+#examples,#queryExample{white-space:pre-wrap;overflow-wrap:anywhere}

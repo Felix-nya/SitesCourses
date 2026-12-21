@@ -215,15 +215,21 @@ function render(){
  $('#tip').textContent=tr(...q.tip)
  $('#reference summary').textContent=(intro?tr('Как начать','Getting started'):q.topic)+tr(' — подробнее и примеры',' — details and examples')
  $('#guide').textContent=tr(...lesson.detail)
+ $('#methodExampleLabel').hidden=id!=='linq'
  $('#examples').textContent=lesson.example
- if(id==='linq'&&state.syntax===1&&!lesson.example.includes('from '))
-  $('#guide').textContent+=tr(' В Query заключи запрос в скобки и вызови метод после него.',' Wrap your query in parentheses before calling this method.')
  if(id==='linq'&&[1,5,6].includes(i))$('#examples').textContent=[
  'items.Where(x => x.Price < 20 && x.Id > 2)\nfrom x in items where x.Price < 20 && x.Id > 2 select x',
  'items.Where(x => x.Price > 5 && x.ShopId == 3).Select(x => x.Title)\nfrom x in items where x.Price > 5 && x.ShopId == 3 select x.Title',
  'items.Where(x => x.Id == 1 || x.Id == 5).Select(x => x.Title)\nfrom x in items where x.Id == 1 || x.Id == 5 select x.Title'
  ][[1,5,6].indexOf(i)]
  if(id==='linq'&&i===2)$('#examples').textContent='items.Select(x => x.Title)\nfrom x in items select x.Title'
+ $('#syntaxPair').hidden=id!=='linq'
+ if(id==='linq'){
+  const [method,query]=splitExample($('#examples').textContent)
+  $('#examples').textContent=method
+  $('#queryExample').textContent=query
+  if(query.startsWith('('))$('#guide').textContent+=tr('\n\nВ Query запрос в скобках создаёт последовательность. После скобок вызываем метод, для которого нет отдельного ключевого слова.','\n\nThe query in parentheses produces a sequence. Call a method after it for operations without a query keyword.')
+ }
  feedback=signals?{
   animate:!!report&&report.status!=='syntax',
   text:pass?(q.kind==='delegate'||q.kind==='event'?tr('Объявление готово. Пора подключать обработчики!','Declaration complete. Time to connect handlers!'):tr('Сигнал доставлен!','Signal delivered!')):report?tr(...report.problem):'',
@@ -286,7 +292,7 @@ function check(){
 }
 edit.oninput=()=>{
  state.draft[key()]=edit.value
- if(report){report=null;pass=false;resetStage();render()}
+ if(pass){report=null;pass=false;resetStage();render()}
  save();highlight()
 }
 edit.onscroll=()=>{$('#lines').scrollTop=edit.scrollTop;$('#code pre').scrollTop=edit.scrollTop;$('#code pre').scrollLeft=edit.scrollLeft}
@@ -305,7 +311,7 @@ $('#toCode').onclick=()=>{
 }
 $('#lang').onclick=()=>{profile.en=!profile.en;render()}
 $('#sound').onclick=()=>{profile.sound=!profile.sound;tone([523,784]);render()}
-$('#reset').onclick=()=>{delete state.draft[key()];load(state.index)}
+$('#reset').onclick=()=>{delete state.draft[key()];edit.value='';if(pass)load(state.index);else{highlight();save()}edit.focus()}
 $('#replay').onclick=playScene
 $('#run').onclick=()=>{
  if(!pass&&state.index>=0)return check()

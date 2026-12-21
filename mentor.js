@@ -93,7 +93,7 @@ const Mentor=(()=>{
    text=tr('Проверь ключ группировки. Сравни, какие записи должны лежать в одной группе, и что нужно вернуть для неё.',
     'Check your grouping key, the members sharing it, and the output for each group.')
   }else if(index===14||index===15){
-   text=tr('Проверь пару ключей в двух таблицах. Герой без зарегистрированной гильдии не создаёт строку результата.',
+   text=tr('Сравни GuildId героя с Id гильдии. Пропусти героев без совпадений. '+(index===14?'Из пары выбери название гильдии.':'Из пары выбери имя героя.'),
     'Check the two matching keys. A hero without a registered guild produces no row.')
   }else if([22,23,24].includes(index)){
    text=tr('Проверка дала '+resultText(result)+'. '+(index===23?'Даже один новичок может остановить весь отряд.':index===22?'Профессия и запас маны проверяются у одного героя.':'Сравниваем имена как строки с учётом регистра.'),
@@ -126,6 +126,15 @@ const Mentor=(()=>{
   if(!report)return out
   const {result,status,error,missing,failure}=report
   const method=missing||q.topic.split(' + ')[0]
+  if(index===13&&status!=='ok'&&status!=='other'){
+   out.text=(error?(en?error.en||error.message:error.message)+' ':'')+tr(
+    'После GroupBy каждая группа g — это герои одного уровня. Вызови g.Count() внутри Select. Если вызвать Count() у всей коллекции групп, получится только количество уровней.',
+    'After GroupBy, each group g holds heroes of one level. Call g.Count() inside Select. Calling Count() on the entire collection only counts levels.')
+   out.example=query?'from x in items\ngroup x by x.Price into g\nselect g.Count()':'items.GroupBy(x => x.Price)\n     .Select(g => g.Count())'
+   out.animate=status==='mismatch'
+   out.chosen=ids(result,env)
+   return out
+  }
   if(status==='syntax'||status==='required'){
    const pattern=template(method,query)
    out.text=(error?(en?error.en||error.message:error.message):tr('На этом уровне потренируем '+method+'.','This level practices '+method+'.'))+' '+

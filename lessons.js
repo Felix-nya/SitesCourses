@@ -27,18 +27,18 @@ teach('ThenByDescending','ThenByDescending разбирает совпадени
 teach('Reverse','Reverse меняет порядок обхода на противоположный.|Reverse flips the traversal order.',
  'Здесь heroes имеет тип IEnumerable<Hero>. LINQ возвращает новую последовательность. У List<T> есть одноимённый метод, меняющий список на месте.|Here heroes is IEnumerable<Hero>. LINQ returns a sequence. List<T> has a different instance method with the same name that changes the list in place.',
  'items.Reverse()\n(from x in items select x).Reverse()')
-teach('GroupBy','GroupBy собирает элементы с одинаковым ключом в одну группу.|GroupBy puts items with the same key into a group.',
- 'Каждая группа имеет Key и сама перечисляется. В LINQ to Objects группы идут по первому появлению ключа, а элементы внутри сохраняют исходный порядок.|Each group exposes Key and is itself enumerable. LINQ to Objects orders groups by first key appearance and preserves item order within each group.',
- 'items.GroupBy(x => x.Price)\nfrom x in items group x by x.Price')
-teach('GroupBy + Count','После GroupBy можно посчитать размер каждой группы отдельно.|After GroupBy you can count the members of each group.',
- 'Внешняя последовательность содержит группы. Если применить Count сразу к ней, получится количество групп. Внутри Select можно работать с каждой группой.|The outer sequence contains groups. Counting it gives the number of groups. A projection can inspect each group separately.',
- 'items.GroupBy(x => x.Price).Select(g => g.Key)\nfrom x in items group x by x.Price into g select g.Key\nitems.Count()')
-teach('Join','Join находит пары из двух источников по равным ключам и возвращает значение для каждой пары.|Join matches keys from two sources and projects each matching pair.',
- 'Аргументы Join задают второй источник, ключ слева, ключ справа и результат пары. Если ключа справа нет, запись пропускается. Для нескольких совпадений получится несколько строк.|Join takes the second source, left key, right key and pair projection. Unmatched records are skipped. Multiple matches produce multiple rows.',
- 'items.Join(shops, x => x.ShopId, s => s.Id, (x,s) => s.City)\nfrom x in items join s in shops on x.ShopId equals s.Id select s.City')
-teach('Join + Where','Фильтр ограничивает участников соединения. Join сопоставляет оставшиеся записи по общему ключу.|A filter narrows the rows that participate in a join. Join matches the rest by key.',
- 'В Query можно поставить where перед join. Результат выбирается из доступной пары. Если ни одной пары нет, результат пуст.|In Query, where can precede join. Project a value from the matched pair. No pairs means an empty result.',
- 'from x in items\nwhere x.Price > 5\njoin s in shops on x.ShopId equals s.Id\nselect s.City')
+teach('GroupBy','GroupBy собирает в одну группу всех, у кого совпадает выбранное свойство. Значение этого свойства называют ключом.|GroupBy puts items with the same property value into one group. That value is the key.',
+ 'Пусть цены товаров идут в порядке 10, 20, 10. Если сгруппировать товары по цене, получится две группы. В первой будут первый и третий товары, во второй — только второй. У первой группы g.Key равен 10, а g.Count() равен 2.\n\nВ Method укажи свойство после =>. В Query после group напиши, что складывать в группу, а после by — по какому свойству.|Suppose the prices are 10, 20, 10. Grouping by price puts the first and third items together and the second in its own group. For the first group, g.Key is 10 and g.Count() is 2. In Method, choose the key after =>. In Query, group specifies what to collect and by specifies the key.',
+ 'items.GroupBy(x => x.Price)\nfrom x in items\ngroup x by x.Price')
+teach('GroupBy + Count','GroupBy создаёт группы. Затем Select берёт каждую группу g по очереди, а g.Count() внутри Select считает её участников.|GroupBy creates groups. Select visits each group g, and g.Count() inside Select counts its members.',
+ 'Допустим, цены товаров идут в порядке 10, 20, 10, 10. У трёх товаров цена 10, у одного — 20. Нужен список размеров групп [3, 1].\n\n1. GroupBy собирает товары с одинаковой ценой.\n2. В Select переменная g обозначает одну группу. Выражение g.Count() даёт одно число для этой группы. В Query имя группы задаёт into g.\n3. Если вызвать Count() сразу после GroupBy, получится одно число 2 — столько всего групп. А g.Key вернёт саму цену.|For prices 10, 20, 10, 10, three items cost 10 and one costs 20. The group sizes are [3, 1]. GroupBy collects items by price. In Select, g is one group and g.Count() returns its size. In Query, into g names the group. Calling Count() directly after GroupBy returns 2, the number of groups. g.Key gives the price.',
+ 'items.GroupBy(x => x.Price)\n     .Select(g => g.Count())\nfrom x in items\ngroup x by x.Price into g\nselect g.Count()')
+teach('Join','Join находит для каждого элемента первой коллекции все совпадения во второй. Из каждой пары ты выбираешь, что вернуть.|Join finds all matches in the second collection for each item in the first. Choose what to return for each pair.',
+ 'Например, у товара ShopId равен 7. Ищем магазин, у которого Id равен 7, и берём его город. Если магазин не найден, товар пропускаем. Если два товара из одного магазина, город появится дважды.\n\nВ Method вызови Join у первой коллекции и передай четыре аргумента.\n1. shops — где искать совпадения.\n2. x => x.ShopId — номер магазина у товара.\n3. s => s.Id — номер самого магазина.\n4. (x, s) => s.City — что взять из найденной пары.\n\nВ Query ключи указывают по обе стороны от equals. В select доступны и товар x, и магазин s.|For an item with ShopId 7, find the shop with Id 7 and return its city. Missing shops produce no entry. Two items from one shop repeat the city. Method takes four arguments in order — the shops, the item key, the shop key and the result for each pair. Query compares the keys with equals. Both x and s are available in select.',
+ 'items.Join(shops,\n    x => x.ShopId,\n    s => s.Id,\n    (x, s) => s.City)\nfrom x in items\njoin s in shops on x.ShopId equals s.Id\nselect s.City')
+teach('Join + Where','Сначала Where оставляет подходящие записи. Затем Join ищет для каждой из них пару во второй коллекции.|Where filters the records first. Join then finds a match in the second collection for each remaining record.',
+ 'В примере оставляем товары дороже 5. Для каждого товара сравниваем его ShopId с Id магазина. Если магазин найден, берём название товара из первой коллекции.\n\nУ Join четыре аргумента — вторая коллекция, свойство товара, свойство магазина и результат для пары. В Query фильтр where стоит перед join, а поле результата выбирается в select.|Keep items priced above 5. Match each ShopId with a shop Id. For each match, return the item title from the first collection. Join takes the other collection, the two keys and the result for each pair. In Query, put where before join and choose the result in select.',
+ 'items.Where(x => x.Price > 5)\n     .Join(shops, x => x.ShopId,\n           s => s.Id, (x, s) => x.Title)\nfrom x in items\nwhere x.Price > 5\njoin s in shops on x.ShopId equals s.Id\nselect x.Title')
 teach('Count','Count возвращает число элементов типа int. Можно передать условие.|Count returns an int. An optional predicate narrows the count.',
  'Без аргументов учитывается вся последовательность. Предикат проверяет каждый элемент. При отсутствии совпадений результат равен нулю.|Without a predicate all items count. With a predicate each item is tested. No matches gives zero.',
  'items.Count(x => x.Price > 5)\n(from x in items where x.Price > 5 select x).Count()')
@@ -95,7 +95,13 @@ for(const [op,ru,en] of [
  'prices.'+op+'('+(op==='Distinct'?'':'otherPrices')+')')
 teach('Where + OrderByDescending + ThenBy + Take + Select','Итоговый запрос объединяет фильтрацию, ранжирование, ограничение и проекцию.|Combine filtering, ranking, limiting and projection.',
  'После каждого шага мысленно проверяй тип элемента. Если запрос Query продолжает вызов метода, заключи запрос в скобки. В Query нет отдельного ключевого слова для Take.|Track the element type after each step. Wrap a query in parentheses before calling a method. Query has no dedicated Take keyword.',
- '(from x in items orderby x.Price, x.Title select x.Title).Take(4)')
+ 'items.Where(x => x.Price > 5)\n     .OrderByDescending(x => x.Price)\n     .ThenBy(x => x.Title)\n     .Take(4).Select(x => x.Title)\n(from x in items\n where x.Price > 5\n orderby x.Price descending, x.Title\n select x.Title).Take(4)')
+function splitExample(example){
+ const [method,query]=example.split(/\n+(?=\(?from )/)
+ if(query)return [method,query]
+ if(method.startsWith('items.Select'))return [method,'(from x in items select x.Price).Contains(12)']
+ const match=/^items\.(LongCount|Any|First|FirstOrDefault|Last|LastOrDefault|Single|SingleOrDefault)\(x => (.+)\)$/.exec(method)
+ if(match)return [method,'(from x in items\n where '+match[2]+'\n select x).'+match[1]+'()']
+ return [method,method.replace(/^(\w+)\./,'(from x in $1 select x).')]
+}
 if(typeof module!=='undefined')module.exports=lessons
-
-
