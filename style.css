@@ -1,0 +1,151 @@
+*{box-sizing:border-box}
+body{margin:0;color:#28283e;background:#f6f3eb radial-gradient(#dedcd5 .85px,transparent 1px) 0 0/14px 14px;font:16px 'Segoe UI',sans-serif}
+header,article,details{background:#fffcf5;border:2px solid;border-radius:12px;box-shadow:0 4px #28283e}
+header{border-width:0 0 2px;border-radius:0;box-shadow:none}
+nav,main{width:min(1180px,94%);margin:auto}
+nav,strong,.line,.actions,.bar,#levels{display:flex;align-items:center;gap:10px}
+nav{height:74px}
+strong,h1,h2{font-weight:900;letter-spacing:-1px}
+strong{font:900 23px Consolas,monospace}
+nav span{flex:1}
+button,small{font:bold 15px Consolas,monospace;border-radius:7px;padding:8px 13px;background:#fffcf5;color:inherit;border:2px solid #28283e}
+button{cursor:pointer;box-shadow:0 2px #28283e}
+button:hover{filter:brightness(.94)}
+button:active{transform:translateY(2px);box-shadow:none}
+small{padding:4px 8px;background:#e8dfff;color:#593aa1;border:0}
+
+.line,.bar,.actions{justify-content:space-between}
+
+.line{margin:36px 0 24px}
+h1{font:900 clamp(28px,4vw,44px) Consolas,monospace;letter-spacing:-2px;margin:0}
+
+
+
+main>section{display:grid;grid-template-columns:minmax(0,1.22fr) minmax(0,1fr);gap:24px;align-items:start}
+article{overflow:hidden}
+
+.bar{padding:16px 20px}
+
+.bar code{font-size:14px;color:#66617b}
+canvas{display:block;width:100%;image-rendering:pixelated;border-block:2px solid}
+
+
+
+
+
+#task{padding:26px}
+h2{font-size:27px;margin:14px 0 8px}
+p{line-height:1.5;margin:0 0 20px}
+
+.editor{background:#232438;border-radius:9px;overflow:hidden;color:#c5c6e0}
+
+.editor div{padding:9px 14px;font:14px Consolas,monospace;border-bottom:1px solid #43445a}
+
+.editor b{color:#c6a5ff}
+#reset{float:right;padding:0 4px;background:none;border:0;box-shadow:none;font-size:20px;line-height:17px}
+textarea{width:100%;resize:vertical;font:17px/1.6 Consolas,monospace;padding:14px;background:none;color:#b1f1d8;display:block;border:0;outline-offset:-3px}
+
+.actions{margin:18px 0 12px}
+
+.actions button{font:700 16px 'Segoe UI',sans-serif;padding:11px 17px}
+#run{flex:1;background:#ffd263}
+#feedback,#tip,#guide{line-height:1.55;font-size:15px;overflow-wrap:anywhere}
+#feedback{color:#645e70;min-height:24px}
+#tip{margin-top:10px;background:#efe9ff;padding:12px;border-radius:6px}
+details{margin:26px 0;padding:17px 22px}
+summary{cursor:pointer;font-weight:bold}
+#guide{margin-top:14px;white-space:pre-line}
+
+
+@media(max-width:900px){main>section{grid-template-columns:minmax(0,1fr)}
+main{max-width:680px}
+
+.line{margin:20px 0 15px}
+#task{padding:18px}
+
+
+nav{height:60px;gap:5px}
+strong{font-size:19px;gap:2px}
+nav button{padding:7px}
+
+
+
+.actions button{padding:10px 8px}
+
+.bar{padding:12px}
+
+.bar code{font-size:12px}
+h2{font-size:23px}
+}
+
+
+[hidden]{display:none!important}
+
+
+
+#lesson,#intro{font-size:15px;line-height:1.55}
+#lesson{border-left:3px solid #9777e0;background:#f3eefc;margin:12px 0 16px;padding:8px 12px}
+#intro code{display:block;color:#ecdfff;background:#232438;padding:16px;border-radius:9px;margin:12px 0;line-height:1.8}
+#intro em{font-style:normal;color:#98efcc}
+#task p{margin-bottom:14px}
+.editor button{border:0;box-shadow:none;background:transparent;padding:4px 10px}
+.editor button[aria-pressed=true]{background:#6650b2;color:white}
+#reset{margin-top:5px}
+#code{display:grid;position:relative}
+#code pre,#code textarea{grid-area:1/1;min-width:0;margin:0;padding:13px;font:16px/1.6 Consolas,monospace;white-space:pre;tab-size:2;overflow:auto}
+#code textarea{position:relative;color:transparent;caret-color:#fff;resize:vertical;min-height:110px}
+#code pre{position:absolute;inset:0;color:#e3e7ff;pointer-events:none;scrollbar-color:transparent transparent}
+#code textarea::selection{background:#966fe96b}
+#feedback.success{color:#196545}
+#feedback.error{color:#a63f22}
+#feedback{overflow-wrap:anywhere}
+#guide{white-space:pre-wrap}
+@media(forced-colors:active){#code textarea{color:CanvasText}#code pre{display:none}}
+@media(max-width:680px){.line{flex-direction:column;align-items:start;gap:12px}#levels{width:100%}#levels button{flex:1;min-width:0;font-size:13px}#levels button:first-child{flex:0 0 auto;padding-inline:6px}#task{padding:14px}#code textarea,#code pre{padding:9px}#intro code{padding:10px;font-size:13px}}
+#sceneActions{display:none}
+@media(max-width:900px){
+ #sceneActions{display:flex;justify-content:space-between;padding:10px 12px;border-top:1px solid #ddd7cc}
+ #sceneActions button:last-child{background:#ffd263}
+}
+canvas,#world{scroll-margin-top:10px}
+
+
+#map{font:600 15px 'Segoe UI',sans-serif;color:inherit;background:#fffcf5;padding:9px 10px;border:2px solid;border-radius:8px;max-width:100%;width:min(390px,48vw);text-overflow:ellipsis}
+#levels button{padding:9px 12px}
+#levels button:disabled{opacity:.42;cursor:default}
+.line{margin:22px 0 18px}
+#stats{overflow-x:auto;font:14px/1.35 Consolas,monospace}
+#stats code{display:block;padding:12px 14px;background:#f6f1e7}
+table{width:100%;border-collapse:collapse;text-align:left}
+th,td{padding:5px 10px;border-bottom:1px solid #e6dfd3}
+th{background:#eee9fc;color:#523d82;font-weight:bold}
+tr.chosen{background:#d4f7df}
+#model{box-shadow:none;border:0;margin:0;padding:14px 18px;border-radius:0}
+#model summary{font-size:14px}
+#model pre,#examples{margin:12px 0 0;padding:12px 15px;overflow:auto;background:#242538;border-radius:7px;color:#c0f1e3;font:14px/1.45 Consolas,monospace}
+#task{padding:22px}
+#number{display:inline-block;line-height:1.45}
+#guide{max-width:85ch}
+#reference{margin-top:20px}
+#code textarea::placeholder{color:#abaec3}
+#code textarea{min-height:145px}
+#levels{min-width:0}
+#task>p{font-size:16px}
+#task>p:before{display:block;margin-bottom:4px;color:#67528d;font:700 13px 'Segoe UI',sans-serif;letter-spacing:1px;content:"ЗАДАНИЕ"}
+html[lang=en] #task>p:before{content:"MISSION"}
+#world,#task{min-width:0}
+@media(min-width:901px){#task{position:sticky;top:12px}}
+@media(max-width:900px){#model pre{font-size:13px}#map{max-width:42vw}.bar{font-size:14px}}
+@media(max-width:680px){
+ #levels{gap:6px}#levels button,#levels button:first-child{flex:0 0 38px;padding:8px 0}
+ #map{width:100%;max-width:none;min-width:0;font-size:14px}
+ #task{padding:15px}#stats{font-size:12px}th,td{padding:5px}
+ .bar code{font-size:11px}#model{padding:12px}#model pre{padding:10px;font-size:12px}
+ #code textarea,#code pre{font-size:15px}
+}
+@media(max-width:900px){
+ .prologue #task{order:-1}
+ #task{scroll-margin-top:12px}
+}
+#task textarea{line-height:1.6}
+#code pre{line-height:1.6}
