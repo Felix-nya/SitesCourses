@@ -29,3 +29,53 @@ assert.match(help.text,/маг/)
 assert.deepEqual(help.extra,[1,4])
 assert.equal(G(2,'heroes.Select(h=>h.Name).Take(8)',L,Q).status,'other')
 console.log('Progress, awards, feedback and 18 declarations passed')
+
+// A trace is for the outer query. It must not be polluted by the join source or hidden fixtures.
+for(const [i,q] of L.quests.entries()){
+ const r=G(i,q.solution,L,Q)
+ assert.equal(r.status,'ok')
+ assert.deepEqual(r.trace.at(-1).value,r.result)
+ assert.equal(r.trace[0].method,'heroes')
+ assert.deepEqual(r.trace[0].value,L.data(i).heroes)
+}
+assert.deepEqual(G(4,L.quests[4].solution,L,Q).trace.map(t=>t.method),['heroes','Where','Select'])
+assert.deepEqual(G(14,L.quests[14].solution,L,Q).trace.map(t=>t.method),['heroes','Join'])
+const hidden=G(2,'heroes.Select(h=>h.Name).Take(8)',L,Q)
+assert.deepEqual(hidden.failure.trace.at(-1).value,hidden.failure.actual)
+assert.throws(()=>D.parse('int? bad = 4294967296;'))
+assert.throws(()=>D.parse('var bad = new[] {};'))
+assert.equal(D.parse("char line = '\\n';").value,'\n')
+for(const [i,code,word] of [[0,'int drops = 10;',/меньше/],[2,'string potion = "moon dew";',/заглавные/],[15,'int? reading = 0;',/отсутствие/],[16,'int[] recipe = {2,3,5};',/\[1\]/]]){
+ const report=D.evaluate(T.quests[i],code)
+ assert.equal(report.status,'mismatch')
+ assert.match(report.problem[0],word)
+}
+console.log('All 43 traces, alternate roster and workshop diagnostics passed')
+
+// Separate browser tabs may finish different courses before either gets a storage event.
+const isolated=new Map()
+const memory={getItem:k=>isolated.get(k),setItem:(k,v)=>isolated.set(k,v)}
+const sizes={...lengths,signals:15}
+const tabA=P.connect(sizes,memory),tabB=P.connect(sizes,memory)
+tabA.profile.types.draft['0-0']='int drops = 12;'
+P.complete(tabA.profile.types,0)
+tabA.profile.last='types'
+assert.ok(tabA.save())
+tabB.profile.signals.draft['0-0']='Action bell = Ring;'
+tabB.profile.last='signals'
+P.complete(tabB.profile.signals,0)
+assert.ok(tabB.save())
+tabA.sync()
+assert.equal(tabA.profile.last,'signals')
+assert.equal(P.frontier(tabA.profile.signals),1)
+assert.equal(P.frontier(tabA.profile.types),1)
+assert.equal(tabA.profile.types.draft['0-0'],'int drops = 12;')
+assert.equal(tabA.profile.signals.draft['0-0'],'Action bell = Ring;')
+assert.equal(P.restore({last:'missing'},null,sizes).last,null)
+assert.equal(P.connect(sizes,{getItem(){throw Error()},setItem(){throw Error()}}).save(),false)
+for(const [type,[min,max]] of Object.entries(D.limits)){
+ for(const value of [min,max])assert.equal(D.parse(type+' sample = '+value+';').value,String(value))
+ for(const value of [min-1n,max+1n])assert.throws(()=>D.parse(type+' sample = '+value+';'))
+}
+assert.throws(()=>D.parse('float huge = '+'9'.repeat(60)+'F;'))
+console.log('Concurrent saves, denied storage and integer boundaries passed')

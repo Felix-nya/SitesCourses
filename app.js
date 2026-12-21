@@ -1,11 +1,11 @@
 const $=s=>document.querySelector(s),edit=$('textarea')
-const catalog={linq:campaign,types:typeCampaign}
-const db=Progress.connect({linq:campaign.quests.length,types:typeCampaign.quests.length})
+const catalog={types:typeCampaign,linq:campaign,signals:signalCampaign}
+const db=Progress.connect(Object.fromEntries(Object.entries(catalog).map(([k,v])=>[k,v.quests.length])))
 const profile=db.profile
-let id=location.hash==='#types'?'types':'linq',state,quests,chapters,env,types
+let id,state,quests,chapters,env,types,signals,review
 let report=null,pass=false,show=false,audio,feedback
 const tr=(a,b)=>profile.en?b:a
-const title=k=>k==='linq'?'LINQ Quest':tr('Алхимия типов','Type Alchemy')
+const title=k=>k==='linq'?'LINQ Quest':k==='signals'?tr('Башня сигналов','Signal Tower'):tr('Алхимия типов','Type Alchemy')
 const key=()=>state.index+'-'+state.syntax
 const save=()=>{if(!db.save())$('#profile').textContent=tr('Нет сохранения','Not saved')}
 const sceneActions=document.createElement('div')
@@ -15,12 +15,36 @@ sceneActions.append(repeat,advance)
 $('#mentor').after(sceneActions)
 repeat.onclick=()=>playScene()
 advance.onclick=()=>$('#run').click()
-function start(k){
- id=k;types=id==='types';state=profile[id];quests=catalog[id].quests;chapters=catalog[id].chapters
- if(types)state.syntax=0
- $('#battle').hidden=types;$('#alchemy').hidden=!types
- $('#model').hidden=types;$('#stats').hidden=types
- $('#method').hidden=$('#query').hidden=types
+function route(){
+ const [k,mode]=location.hash.slice(1).split('/')
+ const playing=Object.hasOwn(catalog,k)
+ $('#panel').close()
+ $('#player').hidden=!playing
+ $('#home').hidden=playing
+ if(playing)start(k,mode==='review'&&Progress.frontier(profile[k])===profile[k].done.length)
+ else {
+  id=null;render()
+  if(k==='awards')openProfile()
+  else if(k==='library')$('#library').scrollIntoView()
+  else window.scrollTo(0,0)
+ }
+}
+function resume(k){
+ const item=profile[k],front=Progress.frontier(item)
+ const target=front===item.done.length?k+'/review':k
+ if(target===k)item.index=front||Math.min(0,item.index)
+ if(location.hash==='#'+target)route()
+ else location.hash=target
+}
+function start(k,practice){
+ review=practice
+ if(!review)profile.last=k
+ id=k;types=id==='types';signals=id==='signals';state=profile[id];quests=catalog[id].quests;chapters=catalog[id].chapters
+ if(review)state={...state,done:[...state.done],draft:{},index:-1}
+ if(id!=='linq')state.syntax=0
+ $('#battle').hidden=id!=='linq';$('#alchemy').hidden=!types;$('#harbor').hidden=!signals
+ $('#model').hidden=id!=='linq';$('#stats').hidden=id!=='linq'
+ $('#method').hidden=$('#query').hidden=id!=='linq'
  $('#panel').close()
  load(state.index)
  window.scrollTo(0,0)
@@ -30,11 +54,14 @@ function load(i){
  state.index=i;show=false;pass=false;report=null
  edit.value=state.draft[key()]||''
  $('#reference').open=false
- env=types?null:campaign.data(Math.max(0,i))
+ $('#lab').open=false
+ $('#context').open=true
+ env=id!=='linq'?null:campaign.data(Math.max(0,i))
  resetStage();render();highlight()
 }
 function resetStage(){
- if(types)Workshop.reset(state.index)
+ if(signals)TowerScene.reset(state.index)
+ else if(types)Workshop.reset(state.index)
  else stage.reset(state.index,env.heroes)
 }
 function renderMap(){
@@ -53,9 +80,12 @@ function renderMap(){
  })
  map.value=String(state.index)
  map.setAttribute('aria-label',tr('Выбрать задание','Choose a quest'))
+ $('#atlas').textContent=tr('Карта','Map')
+ $('#atlas').title=tr('Карта курса','Course map')
  $('#prev').disabled=state.index<0
  $('#next').disabled=!Progress.open(state,state.index+1)
- $('#prev').title=tr('Назад','Previous')
+ $('#prev').ariaLabel=$('#prev').title=tr('Назад','Previous')
+ $('#next').ariaLabel=tr('Вперёд','Next')
  $('#next').title=$('#next').disabled?tr('Сначала пройди текущее задание','Complete this quest first'):tr('Вперёд','Next')
  $('#party').textContent=(state.index<0?tr('Введение','Introduction'):tr(...chapters[quests[state.index].chapter]))+'  '+front+'/'+quests.length
 }
@@ -74,11 +104,13 @@ function tone(notes){
 function highlight(){
  const pre=$('#code pre')
  pre.replaceChildren()
- const parts=edit.value.split(/("[^"\n]*"|\b(?:from|in|where|select|join|on|equals|group|by|into|orderby|descending|ascending|[A-Z][A-Za-z]*|\d+)\b)/g)
+ $('#lines').textContent=edit.value.split('\n').map((_,i)=>i+1).join('\n')
+ $('#lines').scrollTop=edit.scrollTop
+ const parts=edit.value.split(/("(?:[^"\\\n]|\\.)*"|'(?:[^'\\\n]|\\.)*'|\b(?:var|int|uint|long|ulong|short|ushort|byte|sbyte|float|double|decimal|char|bool|string|true|false|null|new|event|delegate|void|public|private|from|in|where|select|join|on|equals|group|by|into|orderby|descending|ascending|[A-Z][A-Za-z]*|\d[\d_]*(?:\.\d+)?[uUlLfFdDmM]*)\b)/g)
  for(const [i,part] of parts.entries()){
   const span=document.createElement('span')
   span.textContent=part
-  if(i%2)span.style.color=/^["\d]/.test(part)?'#ffce84':/^(Class|Name|Level|Power|GuildId|Mana|Id)$/.test(part)?'#8cebd1':'#ceaeff'
+  if(i%2)span.style.color=/^["'\d]/.test(part)?'#ffce84':/^(Class|Name|Level|Power|GuildId|Mana|Id)$/.test(part)?'#8cebd1':'#ceaeff'
   pre.append(span)
  }
  pre.append('\n')
@@ -109,38 +141,73 @@ function renderData(){
   source+='\n\nstring[] reserve = { '+env.reserve.map(x=>'"'+x+'"').join(', ')+' };'
  }
  $('#stats').innerHTML=display
+ $('#stats table tbody').querySelectorAll('tr').forEach((row,j)=>{
+  row.tabIndex=0
+  row.onfocus=row.onpointerenter=()=>stage.inspect(j)
+  row.onblur=row.onpointerleave=()=>stage.inspect(-1)
+ })
  $('#model summary').textContent=tr('Модель данных на C#','C# data model')+'  /  '+(env.guilds?'Hero, Guild':'Hero')
  $('#model pre').textContent=source
 }
 
 
 function render(){
- const i=state.index,intro=i<0,q=quests[Math.max(i,0)],lesson=types?q:lessons[q.topic]
- document.body.classList.toggle('prologue',intro)
+ document.body.classList.toggle('prologue',!!id&&state.index<0)
  document.documentElement.lang=profile.en?'en':'ru'
- $('h1').textContent=title(id)
- document.title=title(id)+' | ZileCode'
+
  $('#lang').textContent=tr('EN','RU')
  $('#sound').textContent=profile.sound?'♫':'♫ ×'
- $('#sound').title=tr('Звук','Sound')
+ $('#sound').ariaLabel=$('#sound').title=tr('Звук','Sound')
  $('#sound').setAttribute('aria-pressed',profile.sound)
  $('#courses').textContent=tr('Курсы','Courses')
  $('#profile').textContent=tr('Профиль','Profile')
+ $('#brand').ariaLabel=tr('ZileCode, главная','ZileCode home')
+ $('#lang').ariaLabel=$('#lang').title=tr('Switch to English','Переключить на русский')
+ if(!id){Home.render();save();return}
+ const i=state.index,intro=i<0,q=quests[Math.max(i,0)],lesson=id==='linq'?lessons[q.topic]:q
+ $('#player h1').textContent=title(id)
+ document.title=title(id)+' | ZileCode'
  renderMap()
- $('.bar code').textContent=types?'C#': 'IEnumerable<Hero> heroes'
+ $('.bar code').textContent=signals?'C# / System':types?'C#':'IEnumerable<Hero> heroes'
+ $('#reviewMode').hidden=!review
+ if(review){
+  $('#reviewMode span').textContent=tr('Повторение. Новые попытки и код не сохраняются.','Review mode. Attempts and new drafts are temporary.')
+  $('#compare').hidden=intro
+  $('#compare').textContent=tr('Мой старый код','My saved code')
+  $('#regular').textContent=tr('Выйти из повторения','Exit review')
+  $('#regular').href='#'+id
+ }
+ $('#jump').hidden=intro
+ $('#toWorld').textContent=tr('Сцена','Scene')
+ $('#toData').textContent=tr('Данные','Data')
+ $('#toData').hidden=id!=='linq'
+ $('#toTask').textContent=tr('Задание','Mission')
+ $('#toCode').textContent=tr('Код','Code')
  $('#number').textContent=intro?tr('ПРОЛОГ  /  C#','PROLOGUE  /  C#'):tr('УРОВЕНЬ ','LEVEL ')+(i+1)+' / '+quests.length+'   '+q.topic
- $('h2').textContent=intro?(types?tr('Основы типов C#','C# type basics'):tr('Что такое LINQ?','What is LINQ?')):tr(...q.title)
+ $('#task h2').textContent=intro?(signals?tr('Делегаты и события','Delegates and events'):types?tr('Основы типов C#','C# type basics'):tr('Что такое LINQ?','What is LINQ?')):tr(...q.title)
  $('#intro').hidden=!intro
- $('#intro').innerHTML=types?tr('<p>Добро пожаловать в мастерскую! Счётчик принимает целые числа, горелка — логические значения, а этикетка — текст. В C# тип определяет, какие значения хранит переменная и как с ними можно работать.</p><p>Для каждого прибора напиши одно объявление переменной с начальным значением. Подробности и примеры найдёшь под заданием.</p>','<p>Welcome to the workshop! The counter takes integers, the burner takes a Boolean and the label takes text. In C# a type determines what a variable can hold and how you can use it.</p><p>Write one initialized variable declaration per device. Examples are below the exercise.</p>'):
+ $('#intro').innerHTML=signals?'<p>'+tr(...signalCampaign.intro)+'</p>':types?tr('<p>Добро пожаловать в мастерскую! Счётчик принимает целые числа, горелка — логические значения, а этикетка — текст. В C# тип определяет, какие значения хранит переменная и как с ними можно работать.</p><p>Для каждого прибора напиши одно объявление переменной с начальным значением. Подробности и примеры найдёшь под заданием.</p>','<p>Welcome to the workshop! The counter takes integers, the burner takes a Boolean and the label takes text. In C# a type determines what a variable can hold and how you can use it.</p><p>Write one initialized variable declaration per device. Examples are below the exercise.</p>'):
  tr('<p>LINQ (Language Integrated Query) позволяет писать запросы к данным прямо в C#. С его помощью можно найти заказы клиента в базе или собрать отряд героев.</p><p>В коллекции <b>heroes</b> каждая запись — объект <b>Hero</b>. Имя и класс героя хранятся как строки, уровень — как целое число.</p><p>Пиши одно выражение в стиле Method или Query. Справочник под игрой меняется с каждым заданием.</p>','<p>LINQ (Language Integrated Query) lets you query data in C#. You can look up customer orders or assemble a party of heroes.</p><p>Each row of <b>heroes</b> represents a <b>Hero</b>. Names and classes are strings. Levels are integers.</p><p>Enter one Method or Query expression. See the reference below each task.</p>')
  $('#lesson').textContent=tr(...lesson.brief)
  $('#lesson').hidden=$('.editor').hidden=$('#task > p').hidden=intro
  $('#task > p').textContent=tr(...q.story)
  $('#method').setAttribute('aria-pressed',state.syntax===0)
  $('#query').setAttribute('aria-pressed',state.syntax===1)
- $('#reset').title=tr('Очистить черновик','Clear draft')
- edit.placeholder=types?tr('Объяви переменную','Declare a variable'):tr('Напиши запрос к данным отряда','Write a query for the party')
- edit.setAttribute('aria-label',types?'C#':'LINQ')
+ $('#reset').ariaLabel=$('#reset').title=tr('Очистить черновик','Clear draft')
+ $('#context').hidden=!signals||intro
+ if(signals){
+  $('#context summary').textContent=tr('Код задания','Mission code')
+  const [before,after]=q.context.split('$')
+  const gap=document.createElement('mark')
+  gap.textContent=tr('// твой код','// your code')
+  $('#context pre').replaceChildren(before,gap,after)
+ }
+ edit.placeholder=signals?tr('Напиши код для пропуска','Fill the gap in the code'):types?tr('Объяви переменную','Declare a variable'):tr('Напиши запрос к данным отряда','Write a query for the party')
+ edit.setAttribute('aria-label',id==='linq'?'LINQ':'C#')
+ $('#dialect').hidden=id==='linq'
+ const end=pass&&quests[i+1]?.chapter!==q.chapter
+ $('#milestone').hidden=!end
+ if(end)$('#milestone').textContent=(i===quests.length-1?tr('★ Курс пройден! Карточка уже в профиле.','★ Course complete! Your card is in your profile.'):tr('★ Глава пройдена! Дальше — ','★ Chapter complete! Up next — ')+tr(...chapters[quests[i+1].chapter]))
  $('#hint').hidden=intro||pass
  $('#hint').textContent=show?tr('Скрыть','Hide'):tr('Подсказка','Hint')
  $('#run').textContent=intro?tr('Начать приключение →','Start adventure →'):pass?(i===quests.length-1?tr('Моя награда','My award'):tr('Дальше →','Next →')):tr('▶ Выполнить','▶ Run')
@@ -149,24 +216,30 @@ function render(){
  $('#reference summary').textContent=(intro?tr('Как начать','Getting started'):q.topic)+tr(' — подробнее и примеры',' — details and examples')
  $('#guide').textContent=tr(...lesson.detail)
  $('#examples').textContent=lesson.example
- if(!types&&state.syntax===1&&!lesson.example.includes('from '))
+ if(id==='linq'&&state.syntax===1&&!lesson.example.includes('from '))
   $('#guide').textContent+=tr(' В Query заключи запрос в скобки и вызови метод после него.',' Wrap your query in parentheses before calling this method.')
- if(!types&&[1,5,6].includes(i))$('#examples').textContent=[
+ if(id==='linq'&&[1,5,6].includes(i))$('#examples').textContent=[
  'items.Where(x => x.Price < 20 && x.Id > 2)\nfrom x in items where x.Price < 20 && x.Id > 2 select x',
  'items.Where(x => x.Price > 5 && x.ShopId == 3).Select(x => x.Title)\nfrom x in items where x.Price > 5 && x.ShopId == 3 select x.Title',
  'items.Where(x => x.Id == 1 || x.Id == 5).Select(x => x.Title)\nfrom x in items where x.Id == 1 || x.Id == 5 select x.Title'
  ][[1,5,6].indexOf(i)]
- if(!types&&i===2)$('#examples').textContent='items.Select(x => x.Title)\nfrom x in items select x.Title'
- feedback=types?{
+ if(id==='linq'&&i===2)$('#examples').textContent='items.Select(x => x.Title)\nfrom x in items select x.Title'
+ feedback=signals?{
+  animate:!!report&&report.status!=='syntax',
+  text:pass?(q.kind==='delegate'||q.kind==='event'?tr('Объявление готово. Пора подключать обработчики!','Declaration complete. Time to connect handlers!'):tr('Сигнал доставлен!','Signal delivered!')):report?tr(...report.problem):'',
+  example:report?.status==='syntax'?lesson.example:''
+ }:types?{
   animate:report&&report.status!=='syntax',
   text:pass?tr('Прибор настроен!','Device ready!'):report?tr(...report.problem):'',
   example:report?.status==='syntax'?lesson.example:''
  }:Mentor.response(q,i,env,report,state.syntax,profile.en)
- if(!types){
-  stage.selected=feedback.chosen
+ if(id==='linq'){
+  stage.selected=pass?(stage.contributors(i,env.heroes)??feedback.chosen):feedback.chosen
   stage.value=report?.result
   renderData()
  }
+ Inspector.render(id,report)
+ Experiments.render(id,i,edit)
  $('#felix').textContent=tr('Феликс','Felix')
  Pixel.avatar($('#cat'),pass?'joy':report?'sad':'happy')
  $('#speech').textContent=feedback.text||(intro?tr('Я Феликс, твой наставник. Решай задания по порядку, и в конце я вручу тебе карточку мастера.','I’m Felix, your guide. Complete all challenges in order to earn a mastery card.'):tr('Если застрянешь, нажми «Подсказка».','Try a hint if you get stuck.'))
@@ -174,7 +247,7 @@ function render(){
  $('#pattern').textContent=feedback.example||''
  $('#feedback').hidden=intro
  $('#feedback').className=pass?'success':report?'error':''
- $('#feedback').textContent=report?(feedback.animate&&!types&&!pass?
+ $('#feedback').textContent=report?(feedback.animate&&id==='linq'&&!pass?
   tr('Твой результат: ','Your result: ')+Mentor.resultText(report.result):feedback.text):tr('Ctrl + Enter — выполнить','Ctrl + Enter to run')
  $('#inlineExample').hidden=!feedback.example
  $('#inlineExample').textContent=feedback.example||''
@@ -189,17 +262,21 @@ function render(){
 }
 function playScene(){
  edit.blur()
- const c=types?$('#alchemy'):$('#battle')
+ const c=signals?$('#harbor'):types?$('#alchemy'):$('#battle')
  const rect=c.getBoundingClientRect()
- if(rect.top<0||rect.bottom>innerHeight)c.scrollIntoView({block:'start'})
- if(types)Workshop.play(report)
+ if(rect.top<(narrow.matches?55:0)||rect.bottom>innerHeight)c.scrollIntoView({block:'start'})
+ if(signals)TowerScene.play(report)
+ else if(types)Workshop.play(report)
  else stage.play(pass?null:feedback)
 }
 function check(){
  if(!Progress.open(state,state.index)||state.index<0)return
  resetStage();state.attempts++
- try{report=types?Declarations.evaluate(quests[state.index],edit.value):grade(state.index,edit.value,campaign,Linq)}
- catch(error){report={status:'syntax',error}}
+ try{report=signals?Dispatch.evaluate(quests[state.index],edit.value):types?Declarations.evaluate(quests[state.index],edit.value):grade(state.index,edit.value,campaign,Linq)}
+ catch(error){
+  if(id!=='linq')console.error(error)
+  report={status:'syntax',error,problem:['Не удалось разобрать код. Проверь синтаксис.','Unable to parse the code. Check the syntax.']}
+ }
  pass=report.status==='ok'
  if(pass)Progress.complete(state,state.index)
  render()
@@ -212,30 +289,128 @@ edit.oninput=()=>{
  if(report){report=null;pass=false;resetStage();render()}
  save();highlight()
 }
-edit.onscroll=()=>{$('#code pre').scrollTop=edit.scrollTop;$('#code pre').scrollLeft=edit.scrollLeft}
-edit.onkeydown=e=>{if((e.ctrlKey||e.metaKey)&&e.key==='Enter'){e.preventDefault();check()}}
+edit.onscroll=()=>{$('#lines').scrollTop=edit.scrollTop;$('#code pre').scrollTop=edit.scrollTop;$('#code pre').scrollLeft=edit.scrollLeft}
+edit.onkeydown=e=>{
+ if((e.ctrlKey||e.metaKey)&&e.key==='Enter'){
+  e.preventDefault()
+  if(!e.repeat)$('#run').click()
+ }
+}
+$('#toWorld').onclick=()=>$('#world').scrollIntoView()
+$('#toData').onclick=()=>$('#stats').scrollIntoView()
+$('#toTask').onclick=()=>$('#task').scrollIntoView()
+$('#toCode').onclick=()=>{
+ $('.editor').scrollIntoView()
+ edit.focus({preventScroll:true})
+}
 $('#lang').onclick=()=>{profile.en=!profile.en;render()}
 $('#sound').onclick=()=>{profile.sound=!profile.sound;tone([523,784]);render()}
 $('#reset').onclick=()=>{delete state.draft[key()];load(state.index)}
 $('#replay').onclick=playScene
 $('#run').onclick=()=>{
  if(!pass&&state.index>=0)return check()
- if(state.index===quests.length-1)return openPanel('profile')
+ if(state.index===quests.length-1)return openProfile(id)
  load(state.index+1)
  $(matchMedia('(max-width:900px)').matches?'#task':'#world').scrollIntoView({block:'start'})
 }
 $('#hint').onclick=()=>{show=!show;render();if(show)$('#tip').scrollIntoView({block:'nearest'})}
 $('#map').onchange=e=>load(Number(e.target.value))
+function openAtlas(){
+ const content=$('#contents')
+ content.replaceChildren()
+ const heading=document.createElement('h2')
+ heading.textContent=title(id)
+ const guide=document.createElement('p')
+ const front=Progress.frontier(state)
+ guide.textContent=tr('Пройдено уровней  ','Completed levels  ')+front+' / '+quests.length
+ content.append(heading,guide)
+ const map=document.createElement('div')
+ map.className='atlas'
+ content.append(map)
+ const go=(i)=>{
+  if(!Progress.open(state,i))return
+  $('#panel').close()
+  if(state.index!==i)load(i)
+  window.scrollTo(0,0)
+ }
+ const intro=document.createElement('button')
+ intro.textContent=tr('Введение','Introduction')
+ intro.onclick=()=>go(-1)
+ map.append(intro)
+ for(const [chapter,labels] of chapters.entries()){
+  const group=document.createElement('details')
+  const caption=document.createElement('summary')
+  const levels=quests.map((q,j)=>({q,j})).filter(({q})=>q.chapter===chapter)
+  const count=levels.filter(({j})=>j<front).length
+  const badge=count===levels.length?'★ ':String(chapter+1)+'. '
+  caption.textContent=badge+tr(...labels)+'  ('+count+'/'+levels.length+')'
+  group.append(caption)
+  group.open=chapter===(quests[state.index]?.chapter??0)
+  for(const {q,j} of levels){
+   const el=document.createElement('button')
+   const num=document.createElement('b'),name=document.createElement('span'),topic=document.createElement('code')
+   el.disabled=!Progress.open(state,j)
+   el.className=j<front?'cleared':''
+   num.textContent=String(j+1).padStart(2,'0')
+   name.textContent=tr(...q.title)
+   topic.textContent=q.topic
+   if(el.disabled)num.title=tr('Сначала пройди предыдущие уровни','Finish the previous levels first')
+   if(j===state.index)el.setAttribute('aria-current','step')
+   el.append(num,name,topic)
+   el.onclick=()=>go(j)
+   group.append(el)
+  }
+  map.append(group)
+ }
+ $('#close').ariaLabel=tr('Закрыть','Close')
+ $('#panel').showModal()
+ const current=map.querySelector('[aria-current]')
+ if(current)current.scrollIntoView({block:'nearest'})
+ else $('#panel').scrollTop=0
+}
+$('#compare').onclick=()=>{
+ const content=$('#contents')
+ content.replaceChildren()
+ const heading=document.createElement('h2')
+ heading.textContent=tr('Мой старый код','My saved code')
+ content.append(heading)
+ const saved=profile[id].draft
+ const keys=id==='linq'?[0,1]:[0]
+ for(const j of keys){
+  const code=saved[state.index+'-'+j]
+  if(!code)continue
+  const label=document.createElement('b'),pre=document.createElement('pre')
+  label.textContent=id==='linq'?['Method','Query'][j]:'C#'
+  pre.textContent=code
+  content.append(label,pre)
+ }
+ if(content.children.length===1){
+  const empty=document.createElement('p')
+  empty.textContent=tr('Для этого задания нет сохранённого черновика.','There is no saved draft for this mission.')
+  content.append(empty)
+ }
+ $('#close').ariaLabel=tr('Закрыть','Close')
+ $('#panel').showModal()
+ $('#panel').scrollTop=0
+}
+$('#atlas').onclick=openAtlas
 $('#prev').onclick=()=>load(state.index-1)
 $('#next').onclick=()=>load(state.index+1)
-;['#method','#query'].forEach((selector,j)=>$(selector).onclick=()=>{if(!types&&state.syntax!==j){state.syntax=j;load(state.index)}})
-if(matchMedia('(max-width:900px)').matches)$('#model').open=false
+;['#method','#query'].forEach((selector,j)=>$(selector).onclick=()=>{if(id==='linq'&&state.syntax!==j){state.syntax=j;load(state.index)}})
+const narrow=matchMedia('(max-width:900px)')
+function placeSnippet(){
+ if(narrow.matches)$('.editor').before($('#context'))
+ else $('#world').append($('#context'))
+}
+placeSnippet()
+narrow.addEventListener('change',placeSnippet)
+if(narrow.matches)$('#model').open=false
 function award(k){
  const card=document.createElement('canvas')
  card.width=960;card.height=500;card.className='award'
  const g=card.getContext('2d')
  const item=profile[k],n=item.done.length
- g.fillStyle=k==='linq'?'#272044':'#153e44';g.fillRect(0,0,960,500)
+ g.fillStyle=k==='linq'?'#272044':k==='signals'?'#342762':'#153e44';g.fillRect(0,0,960,500)
  g.strokeStyle='#ffce62';g.lineWidth=5;g.strokeRect(17,17,926,466)
  for(let j=0;j<68;j++){
   g.fillStyle=j%3?'#ffffff30':'#ffce6255';g.fillRect(35+j*113%890,32+j*79%425,6,6)
@@ -254,46 +429,43 @@ function award(k){
  card.setAttribute('aria-label',title(k)+' '+n+'/'+n)
  return card
 }
-function openPanel(section){
- const content=$('#contents'),isProfile=section==='profile'
+function openProfile(earned){
+ const content=$('#contents')
  content.replaceChildren()
  function add(el,text,parent=content){
   const node=document.createElement(el)
   node.textContent=text;parent.append(node);return node
  }
- add('h2',isProfile?tr('Мой профиль','My profile'):tr('Курсы C#','C# courses'))
- if(isProfile){
+ add('h2',earned?tr('Курс пройден!','Course complete!'):tr('Мой профиль','My profile'))
+ $('#close').ariaLabel=tr('Закрыть','Close')
+ {
   const name=add('input','')
   name.maxLength=24;name.value=profile.name;name.placeholder=tr('Твой никнейм','Your nickname')
   name.setAttribute('aria-label',name.placeholder)
   const update=add('button',tr('Сохранить','Save'))
-  update.onclick=()=>{profile.name=name.value.trim();save();openPanel(section)}
+  update.onclick=()=>{profile.name=name.value.trim();save();openProfile(earned)}
   add('p',tr('Прогресс и награды хранятся в этом браузере.','Progress and awards are stored in this browser.'))
  }
- for(const k of Object.keys(catalog)){
+ for(const k of Object.keys(catalog).sort((a,b)=>Number(b===earned)-Number(a===earned))){
   const item=profile[k],n=item.done.length,done=Progress.frontier(item)
   const row=add('section','')
   add('h3',title(k)+'   '+done+' / '+n,row)
-  if(!isProfile)add('p',k==='linq'?tr('Управляй гильдией с помощью запросов LINQ.','Command your guild with LINQ queries.'):tr('Помоги Феликсу сварить зелье, изучая типы C#.','Learn C# types by brewing potions with Felix.'),row)
   const bar=add('progress','',row);bar.max=n;bar.value=done
-  if(done===n&&isProfile){
+  if(done===n){
    const card=award(k);row.append(card)
    add('button',tr('Скачать PNG','Save PNG'),row).onclick=()=>{
     const a=document.createElement('a');a.download='ZileCode-'+k+'.png';a.href=card.toDataURL();a.click()
    }
   }
   const go=add('button',done===n?tr('Повторить','Review'):done?tr('Продолжить','Continue'):tr('Открыть','Open'),row)
-  go.onclick=()=>{
-   if(done)item.index=Math.min(n-1,done)
-   if(location.hash!=='#'+k)location.hash=k
-   start(k)
-  }
+  go.onclick=()=>resume(k)
  }
  if(!$('#panel').open)$('#panel').showModal()
+ $('#panel').scrollTop=0
 }
 $('#close').onclick=()=>$('#panel').close()
-$('#courses').onclick=()=>openPanel('courses')
-$('#profile').onclick=()=>openPanel('profile')
-window.addEventListener('hashchange',()=>start(location.hash==='#types'?'types':'linq'))
+$('#courses').onclick=()=>{if(location.hash==='#library')$('#library').scrollIntoView();else location.hash='library'}
+$('#profile').onclick=()=>openProfile()
+window.addEventListener('hashchange',route)
 window.addEventListener('storage',e=>{if(e.key===Progress.key){db.sync();render()}})
-start(id)
+route()

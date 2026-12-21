@@ -148,6 +148,54 @@ const Workshop=(()=>{
    if(i%2)box(x,y-1,1,1,cream)
   }
  }
+ function instrument(t,clock,ok,bad){
+  const u=ease((t-.18)/1.15),color=ok?green:bad?pink:purple
+  if(index===4||index===8||index===10){
+   box(231,118,39,12,ink);box(234,120,33,5,'#bc8166')
+   box(241,121,19,3,color)
+   const y=95-12*u+2*Math.sin(clock*3)
+   if(index===4)Pixel.gem(g,235,Math.round(y),3,ok?gold:color)
+   else{
+    spot(250,y+8,15,ink);spot(250,y+8,13,'#523d8f')
+    spot(248,y+6,10,'#343270');spot(243,y+2,2,cream)
+   }
+   for(let j=0;j<20;j++){
+    const a=clock*(j%2?1:-1)+j*2.35,r=5+j*.35+u*(8+j%8)
+    const x=250+Math.sin(a)*r,dy=y+8+Math.cos(a)*r
+    if(index!==4||ok)sparkle(x,dy,ok?gold:color,j%4?1:2)
+   }
+   if(index===10&&ok)for(let j=0;j<30;j++)sparkle(110+j*39%94,14+j*37%62,cream,1)
+  }else if(index===5||index===12){
+   box(243,79,14,42,ink);box(245,81,10,37,cream)
+   spot(250,119,10,ink);spot(250,119,8,cream)
+   const c=index===5?blue:'#ee624e',h=19+(index===5?-14:15)*u
+   spot(250,119,6,c);box(248,116-h,4,h,c)
+   for(let j=0;j<7;j++)box(257,84+5*j,j%2?3:6,2,gold)
+   if(ok&&index===5)for(let j=0;j<14;j++)sparkle(119+j*17%81,43+(clock*18+j*7)%45,blue,2)
+  }else if(index===7){
+   box(230,81,40,49,ink);box(233,84,34,41,'#827bb5')
+   const h=Math.round(u*37)
+   box(233,125-h,34,h,blue);box(233,124-h,34,2,cream)
+   for(let j=0;j<8;j++)box(233,87+5*j,j%2?4:8,1,ink)
+   if(h)for(let j=0;j<8;j++)box(245+j*7%20,123-(clock*13+j*7)%h,2,2,cream)
+   box(234,127,33,2,color)
+  }else if(index===9){
+   box(233,121,34,9,ink);box(235,123,30,4,'#db8763')
+   spot(250,104,22,ink);spot(250,104,19,gold);spot(250,104,17,cream)
+   for(let j=0;j<12;j++)box(249+14*Math.sin(j*Math.PI/6),103-14*Math.cos(j*Math.PI/6),2,2,ink)
+   for(const [a,l,c] of [[u*16,13,'#974365'],[u*1.34,8,ink]]){
+    for(let j=0;j<=l;j++)box(249+j*Math.sin(a),103-j*Math.cos(a),2,2,c)
+   }
+   spot(250,104,2,ink)
+  }else{
+   box(232,84,38,45,ink);box(234,86,34,41,'#9d5e50')
+   spot(251,101,14,ink);spot(251,101,12,cream)
+   const angle=2.69-(ok?2.16:bad?.26:.67)*u
+   if(ok&&index===15)text('∅',251,105,ink,12)
+   else for(let j=0;j<11;j++)box(251+Math.cos(angle)*j,102-Math.sin(angle)*j,2,2,'#a53b53')
+   box(239,119,24,4,color)
+  }
+ }
  function paint(now){
   const clock=motion.matches?0:now/1000
   const t=result?(motion.matches?5:Math.max(0,(now-since)/1000)):0
@@ -165,24 +213,37 @@ const Workshop=(()=>{
    const u=ease(t/.45)-ease((t-1)/.4)
    g.save();g.translate(238-55*u,111-57*u);g.rotate(-2.2*u)
    bottle(0,0,8,bad?pink:blue);g.restore()
-   if(ok&&t>.29&&t<1.23)for(let i=0;i<4;i++){
-    const pos=(t*2+i/4)%1
-    spot(167-9*pos,56+25*pos*pos,2,blue)
+   if(ok){
+    const count=index===0?12:5
+    for(let i=0;i<count;i++){
+     const pos=(t-.32-.72*i/count)/.35
+     if(pos>=0&&pos<=1)spot(167-9*pos,56+25*pos*pos,2,blue)
+    }
+    if(index===16)result.result.value.split(', ').forEach((v,j)=>{
+     const x=124+j*35,y=62-8*ease((t-j*.48)/.7)
+     bottle(x,y,6,[pink,green,gold][j]);text(v,x,y+9,cream,8)
+    })
    }
-  }else if(mode==='meter'){
-   box(232,84,38,45,ink);box(234,86,34,41,'#9d5e50')
-   spot(251,101,14,ink);spot(251,101,12,cream)
-   const angle=2.69-(ok?2.16:bad?.26:.67)*ease(t*1.4)
-   for(let j=0;j<11;j++)box(251+Math.cos(angle)*j,102-Math.sin(angle)*j,2,2,'#a53b53')
-   box(239,119,24,4,ok?green:bad?pink:'#684162')
+  }else if(mode==='meter'||index===12){
+   instrument(t,clock,ok,bad)
   }else if(mode==='label'||mode==='seal'){
    box(232,92,37,38,ink);box(234,94,33,34,'#ba7458');box(237,101,27,5,ink)
    box(240,103,21,Math.round(6+14*ease(t)),cream)
-   if(ok&&t>1)text('OK',251,116,'#31654b',8)
+   if(ok&&t>1){
+    const value=String(result.result.value)
+    text(value.length>5?'OK':value,251,116,'#31654b',7)
+    if(index===13||index===17){
+     for(let j=0;j<5;j++){
+      const y=121-j*4-43*(1-ease((t-1-.14*j)/.55))
+      box(276,y,17,6,ink);box(278,y+1,13,4,'#d7803f');box(278,y+1,13,2,gold)
+     }
+    }
+   }
   }
   if(result&&t>.75){
    const label=result.result
-   const value=ok?(label.type==='var'?label.inferred:label.type)+' = '+String(label.value):'!'
+   const raw=String(label.value)
+   const value=(label.type==='var'?label.inferred:label.type)+' = '+(raw.length>22?raw.slice(0,20)+'…':raw)
    tag(value,159,35,ok?green:pink)
    for(let i=0;i<14;i++){
     const u=((t-.75)*.63+.04*i)%1

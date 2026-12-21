@@ -4,12 +4,14 @@ const {execFileSync}=require('node:child_process')
 const assert=require('node:assert/strict')
 const {cases,alternatives}=require('./query.test')
 const {quests}=require('./levels')
+const fixtures=require('./fixtures')
 const dir=fs.mkdtempSync(path.join(os.tmpdir(),'linq-check-'))
 const sdk=execFileSync('dotnet',['--list-sdks'],{encoding:'utf8'}).trim().split(/\r?\n/).pop().split(' [')[0]
 const target='net'+sdk.split('.')[0]+'.0'
 fs.writeFileSync(path.join(dir,'check.csproj'),'<Project Sdk="Microsoft.NET.Sdk"><PropertyGroup><OutputType>Exe</OutputType><TargetFramework>'+target+'</TargetFramework><NuGetAudit>false</NuGetAudit></PropertyGroup></Project>')
 const methods=quests.flatMap((q,i)=>[q.solution,alternatives[i]])
-const cs=`using System;
+const cs=`#pragma warning disable CS8321, CS0067, CS8632, CS0219, CS0162
+using System;
 using System.Linq;
 using System.Collections.Generic;
 using System.Text.Json;
@@ -28,6 +30,8 @@ foreach(var test in cases){
  }
 }
 System.IO.File.WriteAllText("results.json",JsonSerializer.Serialize(results,new JsonSerializerOptions{DefaultIgnoreCondition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull}));
+${fixtures.statements}
+${fixtures.classes}
 record Hero(string Name,string Class,int Level,int? Power,int? Mana,int? GuildId);
 record Guild(int Id,string Name);
 record Case(int i,Hero[] heroes,Guild[] guilds,string[] reserve);`
@@ -37,5 +41,4 @@ execFileSync('dotnet',['run','--project','check.csproj','--disable-build-servers
 const results=JSON.parse(fs.readFileSync(path.join(dir,'results.json')))
 assert.equal(results.length,cases.length*2)
 results.forEach((v,j)=>assert.deepEqual(v,JSON.parse(JSON.stringify(cases[Math.floor(j/2)].expected))))
-console.log(results.length,'results matched .NET')
-
+console.log(results.length,'LINQ results, 18 declarations and 15 delegate/event fixtures matched .NET')

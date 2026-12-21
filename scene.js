@@ -252,6 +252,68 @@ const stage=(()=>{
   if(!motion.matches&&last<impact&&t>=impact)tone([174,130,98])
   last=t
  }
+ // Projection and aggregate results no longer contain the source Hero objects.
+ function contributors(i,heroes){
+  const tests={
+   3:()=>true,6:h=>h.Class==='Warrior'||h.Class==='Archer',
+   16:h=>h.Class==='Archer',19:h=>h.Class==='Warrior',
+   22:h=>h.Class==='Mage'&&h.Mana>=70,23:h=>h.Level<8,24:h=>h.Name==='Mira'
+  }
+  return tests[i]?heroes.flatMap((h,j)=>tests[i](h)?[j]:[]):null
+ }
+ function supply(t,ids){
+  ids.forEach((j,n)=>{
+   const age=t-.38*n,travel=ease(age/.95)
+   if(age<=0)return
+   const x=mix(160,origin(j),travel),y=mix(55,92,travel)-25*Math.sin(travel*Math.PI)
+   if(questIndex===5){
+    disc(x,y,8,ink);disc(x,y,6,'#89e9f0')
+    r(x-5,y,11,4,'#8147e7');r(x-3,y-12,7,9,ink)
+    r(x-2,y-9,5,6,'#9bfcff');r(x-3,y-12,7,3,'#cb7349');r(x-4,y-4,2,3,white)
+    if(age>1)label(party[j].Mana+' MP',x,73,'#96fcff')
+   }else{
+    for(let d=-1;d<=1;d++){
+     const off=d*5
+     line(x+d*2,y+7,x+off,y-12,ink,3)
+     line(x+d*2+1,y+7,x+off+1,y-12,'#e1a455',1)
+     r(x+off-1,y-12,5,4,'#e66c5b')
+    }
+    r(x-6,y-2,14,14,ink);r(x-4,y,10,10,'#b26a4d');r(x-4,y+2,10,2,gold)
+   }
+   burst(x,y,age-.9,'#9cffee')
+  })
+ }
+ function forge(t,ids){
+  r(130,100,60,8,ink);r(136,102,48,4,'#9b87b4')
+  r(141,88,38,12,'#59466e');r(131,81,58,8,ink);r(133,83,54,3,'#acb8d5')
+  const swing=ids.reduce((sum,_,j)=>sum+ease((t-1-.55*j)/.24)-ease((t-1.24-.55*j)/.29),0)
+  ctx.save();ctx.translate(191,73);ctx.rotate(-.97+swing*1.12)
+  r(-32,-2,34,5,ink);r(-29,-1,30,3,'#d58448')
+  r(-38,-10,17,20,ink);r(-36,-8,13,16,'#9a9dc2');r(-34,-8,3,15,white)
+  ctx.restore()
+  ids.forEach((j,n)=>{
+   const age=t-1.24-.55*n
+   burst(160,80,age,'#ffb84f')
+   if(age>=0){
+    const u=ease(age/.65),x=mix(160,origin(j),u)
+    label(String(party[j].Power),x,76+u*18-20*Math.sin(u*Math.PI),gold)
+   }
+  })
+ }
+ function celebration(t,clock){
+  for(const [x,y,delay] of [[62,46,0],[254,43,.32],[165,26,.59]]){
+   const u=(t-1.73-delay)%2
+   if(u<0)continue
+   if(u<.28)star(x,mix(99,y,u/.28),gold,2)
+   else{
+    for(let i=0;i<17;i++){
+     const a=i*2*Math.PI/17,d=(20+i%3*5)*ease((u-.28)/.68)
+     if(u<1.1+i%4*.11)star(x+d*Math.cos(a),y+d*Math.sin(a)+8*(u-.3)**2,[white,gold,'#a1faff'][i%3],1)
+    }
+   }
+  }
+  for(let i=0;i<28;i++)r((i*71+Math.sin(clock*4+i)*7)%320,(i*37+clock*35)%150,2,3,[gold,'#f993c4','#82f3ff'][i%3])
+ }
  function paint(now){
   if(!party.length)return
   const playing=start!==null,t=playing?(motion.matches?8:Math.max(0,(now-start)/1000)):0
@@ -264,12 +326,15 @@ const stage=(()=>{
    r(x,46+(k*31)%60+4*Math.sin(clock+k),2,1,night?'#ffe89a':'#fffad085')
   }
   if(playing&&api.failure){failedAttempt(t,clock);return}
-  if(scene==='gate'&&playing){
+  if(scene==='gate'&&playing&&questIndex!==6){
    const open=mix(0,17,t/.7)
    r(152,88,17,open,gold)
    for(let j=0;j<open;j+=4)r(152,88+j,17,1,white)
    if(t>1.2)for(let k=0;k<9;k++)star(120+k*10,74+Math.cos(clock*3+k)*6,gold,2)
   }
+  if(questIndex===6)forge(t,ids)
+  if(playing&&(questIndex===5||questIndex===16))supply(t,ids)
+  if(playing&&questIndex===42&&t>1.73)celebration(t,clock)
   const attacks=[1.42,2.25]
   if(scene==='duel'){
    const recoil=attacks.reduce((d,hit)=>d+Math.sin(Math.PI*clamp((t-hit)/.37))*7,0)
@@ -324,7 +389,7 @@ const stage=(()=>{
     r(x-17,110+j*5,35,3,j?'#d7e5fa':gold)
    })
   }
-  if(scene==='signal'||scene==='energy'){
+  if((scene==='signal'||scene==='energy')&&![5,16].includes(questIndex)){
    const color=t<1?'#73dbff':api.value===false?'#ff8f87':'#90ffcd'
    const y=65+Math.sin(clock*3)*2
    for(let j=-12;j<=12;j++){
@@ -376,7 +441,8 @@ const stage=(()=>{
    let x=home,y=150,walk=0,attack=0,fade=1
    if(playing&&rank>=0){
     let u=t,tx=x,ty=150
-    if(scene==='gate'){u-=rank*.39;tx=160;ty=103;fade=1-ease((u-.82)/.18)}
+    if(scene==='gate'&&questIndex!==6){u-=rank*.39;tx=160;ty=103;fade=1-ease((u-.82)/.18)}
+    if(questIndex===6){u-=rank*.55;ty=140}
     if(scene==='duel'){
      tx=215;ty=113
      for(const hit of attacks){
@@ -411,6 +477,10 @@ const stage=(()=>{
    ctx.save();ctx.globalAlpha=p.fade
    ctx.translate(Math.round(p.x*2)/2,Math.round((p.y+idle)*2)/2)
    hero(0,0,p.h.Class,p.j,p.walk,p.attack)
+   if(api.focus===p.j){
+    r(-13,2,26,2,gold)
+    label(p.h.Name,0,-46,gold)
+   }
    if(ids.includes(p.j)&&!playing)star(0,-45,gold,4)
    if(playing&&p.rank>=0&&(scene==='march'||grouped)&&t>1.75)label(p.h.Name,0,grouped?16:-44)
    ctx.restore()
@@ -424,14 +494,15 @@ const stage=(()=>{
   }
  }
  const api={
-  selected:[],value:null,failure:null,
+  selected:[],value:null,failure:null,focus:-1,contributors,
+  inspect(j){this.focus=j;if(motion.matches)paint(performance.now())},
   reset(i,heroes){
    if(questIndex!==i||!party.length){
     questIndex=i;scene=i<0?'intro':quests[i].scene
     level=({duel:1,magic:2,beacon:3,podium:4})[scene]??0
     landscape()
    }
-   party=heroes;start=null;this.selected=[];this.failure=null;paint(performance.now())
+   party=heroes;start=null;this.focus=-1;this.selected=[];this.failure=null;paint(performance.now())
   },
   play(failure=null){this.failure=failure;start=performance.now();last=-1;paint(start)}
  }

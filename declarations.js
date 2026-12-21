@@ -29,7 +29,7 @@ const Declarations=(()=>{
   if(/^"(?:[^"\\\r\n]|\\["\\nt])*"$/.test(raw)){
    inferred='string';value=JSON.parse(raw)
   }else if(/^'(?:[^'\\\r\n]|\\['\\nt])'$/.test(raw)){
-   inferred='char';value=raw.slice(1,-1)
+   inferred='char';value=raw[1]==='\\'?({n:'\n',t:'\t'})[raw[2]]??raw[2]:raw[1]
   }else if(/^'.*'$/.test(raw)){
    fail('В char помещается только одна кодовая единица. Для текста используй двойные кавычки.','A char holds one code unit. Text uses double quotes.')
   }else if(['true','false'].includes(raw)){
@@ -39,7 +39,7 @@ const Declarations=(()=>{
    inferred='null';value=null
   }else if(raw.includes('{')){
    const array=/^(new\s+int\s*\[\s*\]\s*|new\s*\[\s*\]\s*)?\{([^{}]*)\}$/.exec(raw)
-   if(!array||(!array[1]&&type==='var'))fail('Проверь объявление массива и фигурные скобки.','Check the array declaration and braces.')
+   if(!array||(!array[1]&&type==='var')||/^\s*,/.test(array[2])||(/^new\s*\[/.test(raw)&&!array[2].trim()))fail('Проверь объявление массива и фигурные скобки.','Check the array declaration and braces.')
    const body=array[2].trim().replace(/,$/,'')
    const parts=body?body.split(','):[]
    const values=parts.map(part=>{
@@ -52,6 +52,8 @@ const Declarations=(()=>{
    const suffix=raw.slice(-1).toLowerCase()
    inferred=suffix==='m'?'decimal':suffix==='f'?'float':'double'
    const number=raw.replace(/[fmd]$/i,'').replaceAll('_','')
+   if(inferred==='float'&&!Number.isFinite(Math.fround(Number(number)))||inferred==='double'&&!Number.isFinite(Number(number)))
+    fail('Число слишком велико для '+inferred+'.','Number too large for '+inferred+'.')
    const [whole,fraction='']=number.split('.')
    const decimals=fraction.replace(/0+$/,'')
    value=BigInt(whole).toString()+(decimals?'.'+decimals:'')
@@ -67,7 +69,7 @@ const Declarations=(()=>{
     if(!fits(parsed.n,type))fail('Для '+type+' допустимы значения от '+limits[type][0]+' до '+limits[type][1]+'.',
      type+' values range from '+limits[type][0]+' to '+limits[type][1]+'.')
     if(inferred==='int'||inferred==='uint'&&['long','ulong'].includes(type)||inferred==='long'&&type==='ulong')inferred=type
-   }else if(['float','double','decimal','int?'].includes(type))inferred=type
+   }else if(['float','double','decimal'].includes(type)||type==='int?'&&inferred==='int')inferred=type
   }else{
    fail('Здесь нужно записать значение одним литералом. Для текста проверь кавычки.','Use a single literal here. Check quotation marks for text.')
   }
@@ -78,6 +80,25 @@ const Declarations=(()=>{
   }
   return {type,name,inferred,value}
  }
+ function diagnose(target,result){
+  const {value,inferred}=result
+  if(inferred==='int[]'){
+   const a=value?value.split(', '):[],b=target.value.split(', ')
+   const pos=a.findIndex((v,i)=>v!==b[i])
+   if(a.length!==b.length)return ['В рецепте сейчас '+a.length+' компонентов. Сверь количество с заданием.','Your recipe has '+a.length+' components. Check the required count.']
+   return ['Первое расхождение в ячейке ['+pos+']. Индексы начинаются с нуля.','First difference at index ['+pos+']. Array indices start at zero.']
+  }
+  if(inferred==='string'||inferred==='char'){
+   if(value.trim()===target.value)return ['Убери лишние пробелы по краям надписи.','Remove the extra spaces at the ends.']
+   if(value.toLowerCase()===target.value.toLowerCase())return ['Буквы совпадают. Проверь заглавные и строчные.','The letters match. Check capitalization.']
+   return ['Прибор напечатал '+JSON.stringify(value)+'. Проверь буквы и пробелы.','The label reads '+JSON.stringify(value)+'. Check spelling and spaces.']
+  }
+  if(inferred==='bool')return ['Горелка осталась выключенной. Какое значение включает её?','The burner stayed off. Which value switches it on?']
+  if(target.type==='int?')return ['Прибор получил число. Как обозначить отсутствие показаний?','The meter received a number. How do you mark a missing reading?']
+  const low=Object.hasOwn(limits,inferred)?BigInt(value)<BigInt(target.value):Number(value)<Number(target.value)
+  return [low?'Значение меньше нужного. Проверь число и его знак.':'Значение больше нужного. Проверь число и его знак.',
+   low?'The value is too low. Check the number and its sign.':'The value is too high. Check the number and its sign.']
+ }
  function evaluate(q,source){
   try{
    const target=parse(q.solution),result=parse(source)
@@ -86,13 +107,13 @@ const Declarations=(()=>{
     'The device expects the name '+target.name+'. Check spelling and case.']
    else if(result.type!==target.type)problem=['Объявлен тип '+result.type+'. Вспомни, какое объявление требует прибор.',
     'You declared '+result.type+'. Check the type requested by the device.']
+   else if(target.type==='int?'&&result.value!==null)problem=diagnose(target,result)
    else if(result.inferred!==target.inferred)problem=['Компилятор выведет '+result.inferred+'. Проверь литерал и его суффикс.',
     'This infers '+result.inferred+'. Check the literal and its suffix.']
-   else if(result.value!==target.value)problem=['Имя и тип верны. Проверь значение и его порядок записи.',
-    'The name and type are right. Check the value and its order.']
+   else if(result.value!==target.value)problem=diagnose(target,result)
    return {status:problem?'mismatch':'ok',problem,result}
   }catch(e){return {status:'syntax',problem:[e.message,e.en||e.message]}}
  }
- return {parse,evaluate}
+ return {parse,evaluate,limits}
 })()
 if(typeof module!=='undefined')module.exports=Declarations

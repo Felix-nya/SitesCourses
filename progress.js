@@ -2,7 +2,6 @@
 const Progress=(()=>{
  const key='zilecode.profile.v1'
  const legacyKey='sharpQuestCampaignV1'
- const ids=['linq','types']
  const isObject=x=>x!==null&&typeof x==='object'&&!Array.isArray(x)
  const dictionary=x=>isObject(x)?x:{}
  function normalize(raw={},total){
@@ -35,10 +34,11 @@ const Progress=(()=>{
  function restore(raw,legacy,lengths){
   const root=dictionary(raw),old=dictionary(legacy)
   const profile={
+   last:Object.hasOwn(lengths,root.last)?root.last:null,
    name:typeof root.name==='string'?root.name.trim().slice(0,24):'',
    en:(root.en??old.en)===true,sound:(root.sound??old.sound)!==false
   }
-  for(const id of ids)profile[id]=normalize(root[id]??(id==='linq'?old:{}),lengths[id])
+  for(const id of Object.keys(lengths))profile[id]=normalize(root[id]??(id==='linq'?old:{}),lengths[id])
   return profile
  }
  function read(storage,k){
@@ -58,8 +58,8 @@ const Progress=(()=>{
    try{
     const before=JSON.parse(previous)
     const disk=restore(read(storage,key),read(storage,legacyKey),lengths)
-    for(const k of ['name','sound','en'])if(profile[k]!==before[k])disk[k]=profile[k]
-    for(const id of ids){
+    for(const k of ['name','sound','en','last'])if(profile[k]!==before[k])disk[k]=profile[k]
+    for(const id of Object.keys(lengths)){
      const remote=disk[id],local=profile[id],old=before[id]
      for(const k of ['syntax','index'])if(local[k]!==old[k])remote[k]=local[k]
      remote.attempts+=Math.max(0,local.attempts-old.attempts)
@@ -81,8 +81,8 @@ const Progress=(()=>{
    const raw=read(storage,key)
    if(!raw)return
    const other=restore(raw,null,lengths)
-   for(const k of ['name','sound','en'])profile[k]=other[k]
-   for(const id of ids){
+   for(const k of ['name','sound','en','last'])profile[k]=other[k]
+   for(const id of Object.keys(lengths)){
     const local=profile[id],remote=other[id]
     local.done=local.done.map((v,i)=>v||remote.done[i])
     local.finished=local.finished||remote.finished

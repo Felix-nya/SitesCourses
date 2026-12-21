@@ -43,7 +43,7 @@ const Pixel=(()=>{
    box(21,8,2,3,'#95edfa');box(20,10,4,2,'#69c8eb')
   }
   if(face==='joy'){
-   box(10,13,4,2,'k');box(11,14,2,1,'n')
+   box(9,13,6,1,'k');box(10,14,4,1,'k');box(11,14,2,1,'n');box(11,15,2,1,'k')
   }
   g.restore()
  }
@@ -62,4 +62,3 @@ const Pixel=(()=>{
  }
  return {avatar,cat,gem}
 })()
-

@@ -1,0 +1,57 @@
+const assert=require('node:assert/strict')
+const course=require('./signals'),D=require('./dispatch'),P=require('./progress')
+const test=(index,code,status)=>{
+ const r=D.evaluate(course.quests[index],code)
+ assert.equal(r.status,status,code)
+ if(status!=='ok')assert.ok(r.problem.every(Boolean))
+ return r.result
+}
+for(const [i,q] of course.quests.entries()){
+ for(const field of ['title','brief','story','tip','detail']){
+  assert.equal(q[field].length,2)
+  assert.ok(q[field].every(Boolean))
+ }
+ assert.equal(q.context.split('$').length,2)
+ test(i,q.solution,'ok')
+ test(i,'','syntax')
+ test(i,q.solution.slice(0,-1),'syntax')
+ test(i,q.solution+' DoSomethingElse();','syntax')
+}
+test(0,'Action bell = Ring();','syntax')
+test(0,'Action bell = Flash;','mismatch')
+test(1,'bell.Invoke();','ok')
+test(1,'Ring();','syntax')
+test(2,'Action <int> beam = Log;','mismatch')
+test(3,'beam?.Invoke(7);','ok')
+test(3,'beam(6);','mismatch')
+test(4,'public delegate void Signal(int value);','ok')
+test(4,'delegate int Signal(int value);','syntax')
+test(5,'System.Func<int,int> amplify = Double;','ok')
+test(5,'Func<int, int> amplify = Half;','mismatch')
+test(6,'Func<int,int> boost = (int x) => x + 3;','ok')
+test(6,'Func<int,int> boost = n => n * 3;','mismatch')
+test(7,'Predicate<int> ready = power => power > 5;','ok')
+test(7,'Predicate<int> ready = n => n > 6;','mismatch')
+test(8,'beam = Sound;','mismatch')
+assert.deepEqual(test(8,'beam += Light;','mismatch').calls.map(c=>c.name),['Light','Light'])
+assert.deepEqual(test(9,'beam -= Sound;','ok').calls.map(c=>c.name),['Light','Log'])
+test(10,'public Action<int>? Pulse;','syntax')
+test(11,'tower.Pulse = Light;','syntax')
+test(11,'tower.Pulse += Light();','syntax')
+test(12,'Pulse.Invoke(power);','syntax')
+test(12,'Pulse?.Invoke(8);','mismatch')
+test(13,'tower.Pulse -= Log;','mismatch')
+const wrong=test(14,'tower.Send(12); tower.Pulse -= Sound; tower.Pulse += Log;','mismatch')
+assert.deepEqual(wrong.calls.map(c=>c.name),['Light','Sound'])
+const success=test(14,'tower.Pulse += Log;\ntower.Pulse -= Sound;\ntower.Send(12);','ok')
+assert.deepEqual(success.calls,[{name:'Light',power:12},{name:'Log',power:12}])
+const lengths={types:18,linq:43,signals:15}
+const old=P.restore({name:'Test',linq:{done:Array(43).fill(true),finished:123}},null,lengths)
+assert.equal(old.linq.finished,123)
+assert.equal(P.frontier(old.signals),0)
+for(let i=0;i<15;i++){
+ assert.equal(P.open(old.signals,i+1),false)
+ assert.equal(P.complete(old.signals,i,100),i===14)
+}
+assert.equal(old.signals.finished,100)
+console.log('Signal course: all 15 lessons, alternatives, call order, negative cases and progress passed')

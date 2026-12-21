@@ -25,7 +25,7 @@ const Linq=(()=>{
   if(typeof x!=='number')fail('Здесь нужны числа.','Numbers required here.')
   return {'>':x>y,'<':x<y,'>=':x>=y,'<=':x<=y}[op]
  }
- function execute(data,steps){
+ function execute(data,steps,trace){
   let a=data,ordering=[],numeric=false
   for(const [m,...args] of steps){
    if(!Array.isArray(a))fail('После скалярного результата цепочка закончена.','Cannot chain a sequence operator after a scalar.')
@@ -99,6 +99,7 @@ const Linq=(()=>{
      }else a=rows[idx]
     }
    }
+   trace?.(m,a)
   }
   return a
  }
@@ -162,7 +163,7 @@ const Linq=(()=>{
   }
   function lambda(pair=false){
    const paren=take('('),vars=[name()]
-   if(pair){need(',');vars.push(name())}
+   if(pair){need(',');vars.push(name());if(vars[0]===vars[1])fail('Параметрам нужны разные имена.','Use distinct parameter names.')}
    if(paren)need(')')
    else if(pair)fail('Параметры пары запиши в скобках.','Use parentheses for the pair.')
    need('=>');return expression(vars)
@@ -178,7 +179,7 @@ const Linq=(()=>{
     let join=null
     while(take('where'))add('Where',expression([v]))
     if(take('join')){
-     const other=name();need('in');const table=name();need('on')
+     const other=name();if(other===v)fail('Дай переменным разные имена.','Use distinct range variables.');need('in');const table=name();need('on')
      const outer=expression([v]);need('equals')
      join=[env=>prop(env,table),outer,expression([other]),other]
     }
@@ -213,19 +214,20 @@ const Linq=(()=>{
      if(kind==='s')args.push(sequence())
      else if(kind==='n'||kind==='v'){
       const value=literal()
-      if(kind==='n'&&!Number.isInteger(value))fail('Нужен целый индекс или размер.','Expected an integer index or size.')
+      if(kind==='n'&&(!Number.isInteger(value)||value>2147483647))fail('Нужен целый индекс или размер.','Expected an integer index or size.')
       args.push(value)
      }else args.push(lambda(kind==='p'))
     }
     need(')');add(m,...args)
    }
-   return env=>{
+   return (env,trace)=>{
     const data=prop(env,source)
     if(!Array.isArray(data))fail('Нужна коллекция.','Expected a collection.')
+    trace?.(source,data)
     return execute(data,steps.map(([m,...args])=>{
      if(commands[m].startsWith('s'))args[0]=args[0](env)
      return [m,...args]
-    }))
+    }),trace)
    }
   }
   const run=sequence()
