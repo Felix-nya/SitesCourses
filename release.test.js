@@ -2,11 +2,15 @@ const assert=require('node:assert/strict')
 const build=require('./build')
 const routes={home:0,types:18,linq:43,signals:15,reflection:16,async:17}
 for(const bad of ['http://example.org','https://example.org/project','https://example.org/?test','https://me@example.org'])assert.throws(()=>build(bad,false))
-for(const domain of ['','https://example.org']){
+for(const domain of ['','https://example.org','https://zilesharp.ru']){
  const pages=build(domain,false)
  const origin=domain||'https://example.test'
  const titles=new Set()
- assert.equal(pages.size,domain?12:11)
+ const production=domain==='https://zilesharp.ru'
+ const verification='yandex_ec7433dde268d8e1.html'
+ assert.equal(pages.size,production?13:domain?12:11)
+ assert.equal(pages.has(verification),production)
+ if(production)assert.ok(pages.get(verification).includes('<body>Verification: ec7433dde268d8e1</body>'))
  assert.equal(pages.has('sitemap.xml'),!!domain)
  assert.equal(pages.get('robots.txt').includes('Sitemap:'),!!domain)
  for(const [id,count] of Object.entries(routes)){

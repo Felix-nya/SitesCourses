@@ -33,6 +33,8 @@ function build(origin='',write=true){
  add('zilesharp.js',js)
  add('style.css',css)
  add('favicon.svg',read('favicon.svg'))
+ const verification='yandex_ec7433dde268d8e1.html'
+ if(origin==='https://zilesharp.ru')add(verification,read(verification))
  const ids=Object.keys(catalog)
  const routes=['home',...ids]
  const href=id=>id==='home'?'/':'/'+id+'/'
@@ -75,9 +77,11 @@ function build(origin='',write=true){
  assert(!fs.lstatSync(dist).isSymbolicLink())
  for(const name of fs.readdirSync(dist,{recursive:true})){
   const stat=fs.lstatSync(path.join(dist,name)),rel=name.replaceAll('\\','/')
-  assert(!stat.isSymbolicLink()&&(stat.isDirectory()?ids.includes(rel):files.has(rel)||rel==='sitemap.xml'),'Unexpected dist entry: '+name)
+  assert(!stat.isSymbolicLink()&&(stat.isDirectory()?ids.includes(rel):files.has(rel)||rel==='sitemap.xml'||rel===verification),'Unexpected dist entry: '+name)
  }
- if(!origin&&fs.existsSync(path.join(dist,'sitemap.xml')))fs.unlinkSync(path.join(dist,'sitemap.xml'))
+ for(const name of ['sitemap.xml',verification]){
+  if(!files.has(name)&&fs.existsSync(path.join(dist,name)))fs.unlinkSync(path.join(dist,name))
+ }
  for(const [name,body] of files){
   const target=path.join(dist,name)
   fs.mkdirSync(path.dirname(target),{recursive:true})
