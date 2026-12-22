@@ -127,17 +127,92 @@ const Experiments=(()=>{
   source.onchange=show
   show()
  }
- const labels={linq:['Проверка на другом отряде','Try another party'],types:['Лаборатория литералов','Literal lab'],signals:['Пульт делегатов','Delegate console']}
+ function makeArchive(root){
+  add(root,'p',tr('Выбери свойство или метод и измени значение заряда. Сравни описание класса и результат для конкретного экземпляра.','Choose a property or method and change the charge. Compare the class description with the result for this instance.'))
+  const buttons=add(root,'div','','labControls')
+  const controls=add(root,'div','','labControls')
+  const input=add(controls,'input')
+  input.type='range';input.min=0;input.max=20;input.value=7
+  input.ariaLabel=tr('Заряд реликвии','Relic power')
+  const power=add(controls,'b')
+  const snippet=add(root,'pre'),note=add(root,'p')
+  note.setAttribute('aria-live','polite')
+  let member='Power'
+  function render(){
+   const n=Number(input.value)
+   power.textContent='Power = '+n
+   for(const btn of buttons.children)btn.setAttribute('aria-pressed',btn.textContent===member)
+   const start='var relic = new Relic { Power = '+n+' };\nvar type = relic.GetType();\n'
+   const intro='var p = type.GetProperty("'+member+'");\n'
+   const m='var m = type.GetMethod("'+member+'");\n'
+   let code,description
+   if(member==='Power'||member==='Name'){
+    const numeric=member==='Power'
+    code=intro+'var kind = p?.PropertyType.Name; // '+(numeric?'Int32':'String')+'\nvar value = p?.GetValue(relic); // '+(numeric?n:'"Sun"')
+    description=tr('PropertyType описывает данные свойства. GetValue читает значение у выбранной реликвии.','PropertyType describes the type. GetValue reads the value on the selected relic.')
+   }else if(member==='Wake'||member==='Charge'){
+    const charge=member==='Charge'
+    code=m+'var kind = m?.ReturnType.Name; // '+(charge?'Int32':'String')+'\nvar value = m?.Invoke(relic, '+(charge?'new object[] { 5 }':'null')+'); // '+(charge?n+5:'"Sun!"')
+    description=charge?tr('Charge прибавляет 5. При каждом изменении ползунка создаётся новый объект.','Charge adds 5. Moving the slider creates a new instance.'):tr('Wake не принимает аргументов. Поэтому второй параметр Invoke равен null.','Wake takes no arguments. Pass null as the second argument of Invoke.')
+   }else if(member==='Seal'){
+    code='var seal = type.GetCustomAttribute<SealAttribute>();\nvar color = seal?.Color; // "Amber"'
+    description=tr('Метка задана для всего класса. Уровень заряда не влияет на её цвет.','This attribute is attached to the class. Charge does not affect its color.')
+   }else{
+    code=intro+'// p == null'
+    description=tr('В классе есть Power с заглавной P. Поиск по имени по умолчанию учитывает регистр.','Power starts with an uppercase P. The default lookup is case sensitive.')
+   }
+   snippet.textContent=start+code
+   note.textContent=description
+  }
+  for(const name of ['Power','power','Name','Wake','Charge','Seal'])action(buttons,name,()=>{member=name;render()})
+  input.oninput=render;render()
+ }
+ function makeRail(root){
+  add(root,'p',tr('Задай время двух поездок. Сравни два последовательных ожидания с одновременным запуском. Схема не учитывает задержки планировщика.','Choose two trip durations. Compare sequential waits with starting both together. This model ignores scheduling overhead.'))
+  const sliders=['red','blue'].map((name,i)=>{
+   const row=add(root,'label','','labControls')
+   const text=add(row,'b'),input=add(row,'input')
+   input.type='range';input.min=1;input.max=10;input.value=i?3:6
+   input.oninput=draw
+   return {name,text,input}
+  })
+  const output=add(root,'div')
+  output.setAttribute('aria-live','polite')
+  function draw(){
+   const seconds=tr(' с',' s')
+   const [a,b]=sliders.map(({name,text,input})=>{
+    text.textContent=name+' = '+input.value+seconds
+    return Number(input.value)
+   })
+   output.replaceChildren()
+   const total=a+b
+   for(const [label,start,finish] of [['await A(); await B();',a,total],['Task.WhenAll',0,Math.max(a,b)],['Task.WhenAny',0,Math.min(a,b)]]){
+    add(output,'b',label+'  →  '+finish+seconds)
+    const chart=add(output,'div','','railChart')
+    for(const [i,duration] of [a,b].entries()){
+     const bar=add(chart,'span',i?'B':'A')
+     bar.style.marginLeft=(i?start/total*100:0)+'%'
+     bar.style.width=duration/total*100+'%'
+    }
+    const marker=add(chart,'i')
+    marker.style.left=finish/total*100+'%'
+   }
+   add(output,'p',tr('Линия показывает, когда завершится ожидание. После WhenAny вторая поездка не отменяется.','The line marks the end of the wait. WhenAny does not cancel the other trip.'))
+   if(a===b)add(output,'p',tr('При равной длительности не полагайся на порядок прибытия.','With equal durations, do not rely on arrival order.'))
+  }
+  draw()
+ }
+ const labels={reflection:['Сканер реликвий','Relic scanner'],async:['Расписание поездов','Train timetable'],linq:['Проверка на другом отряде','Try another party'],types:['Лаборатория литералов','Literal lab'],signals:['Пульт делегатов','Delegate console']}
  let lastKey=''
  function render(k,i,editor){
   const lab=$('#lab'),key=k+'/'+i+'/'+profile.en
-  lab.hidden=i<0
+  lab.hidden=i<0||!labels[k]
   if(lastKey===key)return
   lastKey=key
   lab.open=false
   const root=$('#labBody')
   root.replaceChildren()
-  if(i<0)return
+  if(lab.hidden)return
   $('#lab summary').textContent=tr(...labels[k])
   lab.ontoggle=()=>{
    if(!lab.open)return
@@ -146,6 +221,8 @@ const Experiments=(()=>{
    add(root,'small',tr('Тренировка без учёта попыток','Practice without counting attempts'))
    if(k==='types')makeTypes(root)
    else if(k==='signals')makeSignals(root)
+   else if(k==='reflection')makeArchive(root)
+   else if(k==='async')makeRail(root)
    else makeLinq(root,i,editor)
   }
  }

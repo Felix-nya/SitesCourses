@@ -17,7 +17,7 @@ const Progress=(()=>{
    done,draft,syntax:item.syntax===1?1:0,
    index:Number.isInteger(item.index)&&item.index>=-1?Math.min(item.index,ceiling):-1,
    attempts:Number.isSafeInteger(item.attempts)&&item.attempts>0?item.attempts:0,
-   finished:first<0&&Number.isFinite(item.finished)&&item.finished>0?item.finished:null
+   finished:first<0&&Number.isFinite(item.finished)&&item.finished>0&&item.finished<=8640000000000000?item.finished:null
   }
  }
  function frontier(record){const i=record.done.indexOf(false);return i===-1?record.done.length:i}
@@ -34,7 +34,7 @@ const Progress=(()=>{
  function restore(raw,legacy,lengths){
   const root=dictionary(raw),old=dictionary(legacy)
   const profile={
-   last:Object.hasOwn(lengths,root.last)?root.last:null,
+   last:typeof root.last==='string'&&Object.hasOwn(lengths,root.last)?root.last:null,
    name:typeof root.name==='string'?root.name.trim().slice(0,24):'',
    en:(root.en??old.en)===true,sound:(root.sound??old.sound)!==false
   }
@@ -91,7 +91,58 @@ const Progress=(()=>{
    }
    previous=JSON.stringify(profile)
   }
-  return {profile,save,sync}
+  function backup(){
+   return JSON.stringify({format:'ZileSharp/1',profile})
+  }
+  function preview(text){
+   if(typeof text!=='string'||text.length>2000000)throw new Error('size')
+   const parsed=JSON.parse(text)
+   if(parsed?.format!=='ZileSharp/1'||!isObject(parsed.profile))throw new Error('format')
+   const incoming=restore(parsed.profile,null,lengths)
+   let found=false,lessons=0,drafts=0
+   for(const id of Object.keys(lengths)){
+    const raw=parsed.profile[id]
+    if(raw===undefined)continue
+    if(!Array.isArray(raw?.done)||raw.done.length!==lengths[id]||raw.done.some(v=>typeof v!=='boolean'))throw new Error('course')
+    found=true
+    const n=frontier(incoming[id])
+    lessons+=Math.max(0,n-frontier(profile[id]))
+    const imported=incoming[id].draft
+    for(const k of Object.keys(imported)){
+     const i=Number(k.split('-')[0])
+     if(i>=lengths[id]||i>n||!imported[k])delete imported[k]
+     else if(!profile[id].draft[k])drafts++
+    }
+   }
+   if(!found)throw new Error('empty')
+   function apply(){
+    sync()
+    const prior=JSON.stringify(profile)
+    if(!profile.name)profile.name=incoming.name
+    if(!profile.last)profile.last=incoming.last
+    for(const id of Object.keys(lengths)){
+     const local=profile[id],other=incoming[id]
+     const n=frontier(other)
+     for(let i=0;i<n;i++)local.done[i]=true
+     if(n===lengths[id]&&!local.finished)local.finished=other.finished
+     local.attempts=Math.max(local.attempts,other.attempts)
+     for(const [k,v] of Object.entries(other.draft))if(!local.draft[k])local.draft[k]=v
+     if(local.index===-1&&other.index>=0){
+      local.index=other.index
+      local.syntax=other.syntax
+     }
+    }
+    if(save())return true
+    const before=JSON.parse(prior)
+    for(const [k,v] of Object.entries(before)){
+     if(Object.hasOwn(lengths,k))Object.assign(profile[k],v)
+     else profile[k]=v
+    }
+    return false
+   }
+   return {lessons,drafts,apply}
+  }
+  return {profile,save,sync,backup,preview}
  }
  return {key,legacyKey,normalize,open,frontier,complete,restore,connect}
 })()

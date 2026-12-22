@@ -10,11 +10,24 @@ const sdk=execFileSync('dotnet',['--list-sdks'],{encoding:'utf8'}).trim().split(
 const target='net'+sdk.split('.')[0]+'.0'
 fs.writeFileSync(path.join(dir,'check.csproj'),'<Project Sdk="Microsoft.NET.Sdk"><PropertyGroup><OutputType>Exe</OutputType><TargetFramework>'+target+'</TargetFramework><NuGetAudit>false</NuGetAudit></PropertyGroup></Project>')
 const methods=quests.flatMap((q,i)=>[q.solution,alternatives[i]])
+const lessons=require('./lessons')
+const pairs=quests.map((q,i)=>lessons.lessonExamples(i,lessons[q.topic]))
 const cs=`#pragma warning disable CS8321, CS0067, CS8632, CS0219, CS0162
 using System;
 using System.Linq;
 using System.Collections.Generic;
 using System.Text.Json;
+{
+ var items=new[]{
+  new {Id=12,Price=7,Title="Pear",ShopId=3},
+  new {Id=5,Price=12,Title="Tea",ShopId=1},
+  new {Id=1,Price=7,Title="Apple",ShopId=3}
+ };
+ var shops=new[]{new {Id=3,City="Rome"},new {Id=1,City="Berlin"}};
+ int[] prices={7,12,7}, otherPrices={12,20};
+ ${pairs.map(([m,q],i)=>'if(JsonSerializer.Serialize('+m+') != JsonSerializer.Serialize('+q+')) throw new Exception("Example '+(i+1)+'");').join('\n')}
+ Console.WriteLine("43 Method/Query reference pairs matched");
+}
 var cases=JsonSerializer.Deserialize<Case[]>(System.IO.File.ReadAllText("data.json"));
 var results=new List<object>();
 foreach(var test in cases){

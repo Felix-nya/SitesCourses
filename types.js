@@ -16,7 +16,7 @@ const typeCampaign=(()=>{
   'Двенадцать капель|Twelve drops',
   'Переменная хранит значение. В C# сначала пишут тип, затем имя, знак присваивания и значение. Завершает объявление точка с запятой.|A variable stores a value. In C# write its type, name, an equals sign and a value, then a semicolon.',
   'В первом котле не хватает воды. Объяви переменную drops типа int и запиши в неё число 12. Напиши объявление целиком.|The cauldron needs water. Declare an int variable named drops and set it to 12. Write the entire declaration.',
-  'Капли считаются поштучно. Число без кавычек подходит для счётчика.|Drops are counted one by one. Use a number without quotes.',
+  'Слева от = напиши тип и имя через пробел. Справа поставь число без кавычек. Заверши строку знаком ;|Write the type and name separated by a space before =. Put the number without quotes after it. End with a semicolon.',
   'int хранит целое число со знаком в диапазоне от −2 147 483 648 до 2 147 483 647. Имена различают регистр. При присваивании справа записывают значение, слева — имя.|An int is a signed whole number from −2,147,483,648 to 2,147,483,647. Names are case sensitive. An assignment puts a value on the right and a name on the left.',
   'int apples = 5;')
  task('bool','burner','bool isLit = true;',
@@ -30,14 +30,14 @@ const typeCampaign=(()=>{
   'Этикетка|The label',
   'string хранит текст. Обычный строковый литерал окружают двойными кавычками.|A string stores text. An ordinary string literal uses double quotes.',
   'Дай зелью название Moon Dew. Объяви строку potion с точным названием, сохрани заглавные буквы и пробел.|Name the potion Moon Dew. Declare a string named potion with that exact spelling and spacing.',
-  'Надпись целиком должна оказаться внутри одной пары кавычек.|The entire label belongs inside one pair of quotes.',
+  'Имя переменной оставь без кавычек. Справа от = оберни оба слова вместе с пробелом в двойные кавычки.|Leave the variable name unquoted. Wrap both words and the space between them in one pair of double quotes.',
   'Строка может содержать пробелы, цифры и знаки препинания. Содержимое строк неизменяемо. Переменной можно присвоить другую строку.|A string may contain spaces, digits and punctuation. Its contents are immutable. The variable can be assigned a different string.',
   'string town = "Gold Hill";')
  task('char','label',"char rune = 'R';",
   'Одна руна|One rune',
   'char хранит одну кодовую единицу UTF-16. Для её записи используют одинарные кавычки.|A char stores one UTF-16 code unit. Character literals use single quotes.',
   'Поставь на пробку руну R. Объяви переменную rune типа char и запиши заглавную латинскую R.|Stamp the cork with R. Declare a char variable named rune containing the uppercase Latin letter R.',
-  'Один знак в двойных кавычках всё ещё имеет тип string.|A single character in double quotes is still a string.',
+  'Для char нужны одинарные кавычки с одним символом внутри. Двойные создают строку.|Use single quotes around one character for char. Double quotes create a string.',
   'Латинская буква помещается в char. Некоторые символы, например многие эмодзи, занимают две кодовые единицы и требуют строки.|A Latin letter fits in one char. Some symbols, including many emoji, take two code units and need a string.',
   "char rank = 'A';")
  chapter++
@@ -45,7 +45,7 @@ const typeCampaign=(()=>{
   'Верхняя граница|Upper limit',
   'byte занимает 8 бит и хранит целые от 0 до 255 включительно.|A byte holds an unsigned eight-bit integer from 0 to 255 inclusive.',
   'Настрой свет кристалла на максимум. Объяви переменную light типа byte и запиши самое большое допустимое число.|Set the crystal to maximum brightness. Declare a byte named light with its largest possible value.',
-  'Восемь бит дают 256 вариантов. Один из них уже занят нулём.|Eight bits allow 256 values. One is already taken by zero.',
+  'У byte есть 256 значений, начиная с нуля. Вычти единицу из 256, чтобы найти последнее.|A byte holds 256 values starting at zero. Subtract one from 256 to get the largest.',
   'Для целочисленной константы компилятор проверяет, попадает ли число в диапазон. Значение 256 в byte уже не помещается.|For an integer constant, the compiler checks the range. The value 256 will not fit in a byte.',
   'byte shade = 128;')
  task('sbyte','meter','sbyte shift = -8;',
@@ -66,7 +66,7 @@ const typeCampaign=(()=>{
   'Большой резервуар|Storage tank',
   'ushort хранит 16-битное число без знака, от 0 до 65 535.|A ushort is an unsigned 16-bit number from 0 through 65,535.',
   'Бак вмещает 60 000 капель. Объяви capacity как беззнаковое 16-битное число с этой вместимостью.|The tank holds 60,000 drops. Declare capacity as an unsigned 16-bit integer containing the tank size.',
-  'Число выше максимума short. В литерале разрешено отделять группы цифр подчёркиваниями.|The number exceeds short. Underscores can separate digit groups in the literal.',
+  'Число больше 32 767, но меньше 65 536. Для такого диапазона подойдёт 16-битный тип без знака с буквой u в начале.|The number lies between 32,767 and 65,536. Use the unsigned 16-bit type starting with u.',
   'Буква u в имени ushort означает unsigned. Для десятичной записи достаточно цифр.|The u in ushort stands for unsigned. Decimal digits alone suffice.',
   'ushort cells = 40_000;')
  task('uint','meter','uint sparks = 3000000000U;',
@@ -87,7 +87,7 @@ const typeCampaign=(()=>{
   'Звёздный архив|Star archive',
   'ulong хранит целые от нуля до 18 446 744 073 709 551 615.|A ulong stores integers from zero to 18,446,744,073,709,551,615.',
   'Архив содержит 10 000 000 000 000 000 000 звёзд. Объяви stars как 64-битное целое без знака и сохрани число точно.|The archive contains 10,000,000,000,000,000,000 stars. Store that exact number in an unsigned 64-bit integer named stars.',
-  'Сгруппируй цифры по три. Пробелы между цифрами в C# не допускаются.|Group digits in threes. C# does not allow spaces between digits.',
+  'Разбей число на группы по три цифры справа налево. Между группами можно поставить _, а в конце числа дописать UL.|Count groups of three digits from the right. Separate groups with underscores if needed and append UL for ulong.',
   'Сочетание UL задаёт тип ulong. У этого типа нет отрицательных значений.|The UL suffix specifies ulong. Negative numbers cannot be represented.',
   'ulong atoms = 12_000_000_000_000_000_000UL;')
  chapter++
@@ -95,7 +95,7 @@ const typeCampaign=(()=>{
   'Половина меры|Half measure',
   'float хранит числа с плавающей точкой одинарной точности. Литералу нужна пометка f или F.|A float stores single-precision floating-point numbers. Use the suffix f or F on a fractional literal.',
   'Отмерь полторы меры сиропа. Объяви переменную dose типа float со значением 1,5.|Measure one and a half doses of syrup. Declare a float named dose with the value 1.5.',
-  'В коде дробную часть отделяет точка. Без суффикса дробный литерал имеет другой тип.|In code, a decimal point separates the fraction. An unsuffixed fractional literal has another type.',
+  'Отдели дробную часть точкой. Сразу после последней цифры добавь f, как в 2.5f. Без неё получится double.|Use a decimal point. Add f after the last digit, as in 2.5f. Without it the number is a double.',
   'float обычно даёт около 6–9 значащих цифр. Значения хранятся в двоичной форме, поэтому не все десятичные дроби представимы точно.|A float provides about 6–9 significant digits. Binary representation cannot store every decimal fraction exactly.',
   'float radius = 2.75f;')
  task('double','burner','double temperature = 36.625;',
@@ -109,7 +109,7 @@ const typeCampaign=(()=>{
   'Цена эликсира|Elixir price',
   'decimal хранит десятичные значения и подходит для денежных сумм. Суффикс литерала — m или M.|A decimal stores base-ten values and suits monetary amounts. Its literal suffix is m or M.',
   'Назначь цену 19,95 монеты. Объяви переменную price типа decimal с этой суммой.|Set the price to 19.95 coins. Declare a decimal named price with that amount.',
-  'Дробный литерал без суффикса имеет тип double. Его нельзя неявно присвоить decimal.|A fractional literal without a suffix is a double. It cannot be implicitly assigned to decimal.',
+  'Для цены поставь точку между целой и дробной частью. Добавь m сразу после последней цифры, как в 3.75m.|Use a decimal point in the price. Add m after the last digit, as in 3.75m.',
   'Десятичная запись позволяет точно представить многие денежные суммы. Диапазон и точность decimal тоже ограничены.|Decimal representation captures many monetary amounts exactly. Its range and precision are still finite.',
   'decimal tax = 0.25m;')
  chapter++
@@ -117,28 +117,28 @@ const typeCampaign=(()=>{
   'Секретное имя|Code name',
   'var просит компилятор вывести тип локальной переменной из начального значения.|var asks the compiler to infer a local variable’s type from its initial value.',
   'Используй var для переменной codename и задай текст Ember. Компилятор должен вывести тип string.|Use var for codename and assign the text Ember. The compiler should infer string.',
-  'Начальное значение определяет тип. Как выглядит строковый литерал?|The initial value decides the type. What does a string literal look like?',
+  'Поставь var на место типа. Чтобы компилятор выбрал string, заключи текст справа от = в двойные кавычки.|Use var in place of the type. Put the text after = in double quotes so the compiler infers string.',
   'После вывода типа переменная остаётся строго типизированной. Нельзя объявить var без начального значения или вывести тип только из null.|Inferred locals are still statically typed. You cannot omit the initializer or infer a type from null alone.',
   'var message = "Hello";')
  task('int?','meter','int? reading = null;',
   'Потерянный сигнал|Missing reading',
   'Знак ? после значимого типа позволяет хранить отсутствие значения с помощью null.|A question mark after a value type lets it represent a missing value with null.',
   'Датчик ещё ничего не передал. Объяви reading как целое int с возможностью отсутствия значения и отметь отсутствие показаний.|The sensor has sent no data. Declare reading as a nullable int and represent a missing reading.',
-  'Ноль — полноценное показание. Здесь пока нет числа.|Zero is a valid measurement. There is no number yet.',
+  'Поставь ? сразу после int. Значение 0 означало бы, что датчик измерил ноль. Отсутствие показаний обозначают словом null.|Put ? immediately after int. A zero means the sensor measured zero. Use null for a missing reading.',
   'int? — короткая запись Nullable<int>. Можно проверить наличие числа через HasValue или использовать ?? для запасного значения.|int? is shorthand for Nullable<int>. HasValue tests presence and ?? supplies a fallback.',
   'int? score = null;')
  task('int[]','bottle','int[] recipe = { 2, 5, 3 };',
   'Рецепт по шагам|Recipe steps',
   'Массив хранит несколько элементов одного типа. Порядок задаётся при инициализации.|An array stores several elements of one type. Initialization defines the order.',
   'Объяви массив целых int с именем recipe. В нём должны быть три дозы в порядке приготовления — 2, 5 и 3. Используй фигурные скобки.|Declare an int array named recipe containing the doses 2, 5 and 3 in that order. Use braces.',
-  'Квадратные скобки относятся к типу, фигурные окружают начальные значения.|Square brackets go with the type. Braces enclose the initial values.',
+  'После int поставь []. Справа от = перечисли числа через запятую внутри фигурных скобок в порядке рецепта.|Put [] after int. After = list the numbers in recipe order, separated by commas inside braces.',
   'Массив — ссылочный тип. Длина задаётся при создании. Первый элемент находится по индексу 0.|An array is a reference type. Its length is fixed when created. The first element is at index zero.',
   'int[] route = { 8, 1, 4 };')
  task('var + decimal','seal','var total = 42.50m;',
   'Печать мастера|Master seal',
   'В последнем испытании важно и значение, и тип, который компилятор выведет из литерала.|The final test checks both the value and the type inferred from the literal.',
   'Собери заказ на 42,50 монеты. Объяви локальную переменную total через var так, чтобы её тип был decimal. Сумму запиши одним литералом.|Prepare an order worth 42.50 coins. Declare total with var so its inferred type is decimal. Write the sum as one literal.',
-  'Вспомни, как ты записывал цену. Компилятор смотрит на правую часть объявления.|Remember how you wrote the price. The compiler looks at the initializer.',
+  'При var компилятор смотрит на число справа. Суффикс m задаёт decimal, а без него дробное число станет double.|With var the number on the right decides the type. The m suffix makes it decimal. Otherwise a fractional number is double.',
   'Число с точкой без суффикса даёт double. Литералы для decimal и float имеют свои суффиксы. Важно, какой тип вывел компилятор, даже если на экране числа выглядят одинаково.|A decimal point alone yields double. Decimal and float literals have distinct suffixes. Identical displayed values can have different inferred types.',
   'var ratio = 0.5f;\nvar fee = 1.25m;')
  return {quests,chapters}

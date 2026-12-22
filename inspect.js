@@ -92,11 +92,23 @@ const Inspector=(()=>{
    add(parent,'code','!'+name+' = '+(value!=='true'))
   }
  }
- function render(k,r){
+ function explain(parent,q,answer){
+  const details=add(parent,'details','','resultCheck')
+  add(details,'summary',tr('Как проверить результат в C#','How to check the result in C#'))
+  add(details,'p',tr('В этом примере условие должно дать true. Попробуй изменить входные данные и предсказать, что изменится.','This condition should be true for the example. Try changing the inputs and predicting the result.'))
+  const output=add(details,'div','','traceOutput')
+  add(output,'code',q.check)
+  add(output,'b','→ true')
+  add(details,'p',tr('Код задания с твоим решением','Mission code with your solution'))
+  const indent=q.context.split('$')[0].match(/[ \t]*$/)[0]
+  add(details,'pre',q.context.replace('$',()=>answer.trim().replaceAll('\n','\n'+indent)))
+ }
+ function render(k,r,q,answer){
   const root=$('#inspect')
   root.replaceChildren()
   root.hidden=true
-  if(k==='linq'&&r?.trace?.length>1)trace(root,r)
+  if((k==='async'||k==='reflection')&&r?.status==='ok')explain(root,q,answer)
+  else if(k==='linq'&&r?.trace?.length>1)trace(root,r)
   else if(k==='types'&&r?.result)variable(root,r.result)
   else if(k==='signals'&&r?.result){
    const {calls,samples}=r.result

@@ -103,6 +103,7 @@ const Home=(()=>{
  reduced.addEventListener('change',showArt)
 
  function cover(canvas,k){
+  if(Advanced[k])return Journeys.cover(canvas,k)
   const g=canvas.getContext('2d'),b=brush(g)
   const isLab=k==='types',isQuest=k==='linq'
   b(0,0,200,70,isLab?'#283563':isQuest?'#ffbf81':'#392f73')
@@ -153,7 +154,7 @@ const Home=(()=>{
   }
  }
  function render(){
-  document.title=tr('ZileCode | Изучай C# играя','ZileCode | Learn C# by playing')
+  document.title=tr('ZileSharp | Изучай C# играя','ZileSharp | Learn C# by playing')
   const ids=Object.keys(catalog)
   const data={
    types:[tr('Основы','Basics'),tr('Свари зелье вместе с Феликсом. Подбери типы для ингредиентов, от целых чисел до массивов.','Brew a potion with Felix. Pick the right types for ingredients, from integers to arrays.')],
@@ -164,7 +165,7 @@ const Home=(()=>{
   const next=[profile.last,...ids].find(k=>k&&done(k)<total(k))||ids[0]
   const label=k=>done(k)===total(k)?tr('Повторить','Review'):done(k)||profile[k].index>=0?tr('Продолжить','Continue'):tr('Начать','Start')
   const link=(el,k,text)=>{
-   el.href='#'+k+(done(k)===total(k)?'/review':'')
+   el.href=courseURL(k,done(k)===total(k))
    el.textContent=text
    el.onclick=e=>{
     if(e.ctrlKey||e.shiftKey||e.altKey||e.metaKey)return
@@ -188,7 +189,7 @@ const Home=(()=>{
    const el=document.createElement('article')
    el.innerHTML='<canvas width="200" height="70" aria-hidden="true"></canvas><div><small></small><h3></h3><p></p><div class="meter"><progress></progress><b></b></div><a></a></div>'
    cover(el.querySelector('canvas'),k)
-   const [subject,desc]=data[k]
+   const [subject,desc]=Advanced[k]?[tr(...Advanced[k].subject),tr(...Advanced[k].desc)]:data[k]
    el.querySelector('small').textContent=subject
    el.querySelector('h3').textContent=title(k)
    el.querySelector('p').textContent=desc
@@ -198,6 +199,23 @@ const Home=(()=>{
    link(el.querySelector('a'),k,label(k)+' →')
    el.querySelector('a').ariaLabel=label(k)+' — '+title(k)
    $('#cards').append(el)
+  }
+  const faq=$('#faq')
+  faq.replaceChildren()
+  const heading=document.createElement('h2')
+  heading.textContent=tr('Как здесь учиться','How it works')
+  faq.append(heading)
+  const topics=[
+   [tr('С чего начать, если я впервые вижу C#?','I am new to C#. Where should I start?'),
+    tr('Начни с «Алхимии типов». Затем попробуй LINQ и делегаты. Для рефлексии и асинхронности пригодится знакомство с классами и методами. Устанавливать среду разработки не нужно.','Start with Type Alchemy, then try LINQ and delegates. Knowing classes and methods helps with reflection and async. There is no IDE to install.')],
+   [tr('Как проверяется код?','How is my code checked?'),
+    tr('Тренажёр проверяет учебные конструкции C# в браузере. Пиши только запрошенный фрагмент. Некоторые решения из Visual Studio могут выходить за рамки задания. Разбор, примеры и тренировка находятся под редактором.','The browser checks a teaching subset of C#. Enter only the requested fragment. Some solutions accepted in Visual Studio are outside the scope of a lesson. Find examples and practice below the editor.')],
+   [tr('Где хранятся мои данные?','Where is my progress stored?'),
+    tr('Никнейм, черновики, настройки и результаты хранятся в localStorage этого браузера для текущего адреса сайта. Игра не отправляет их на сервер. Если очистить данные сайта, прогресс исчезнет. Перед сменой устройства открой в профиле «Перенести прогресс» и сохрани JSON. На новом устройстве открой этот файл там же и подтверди объединение.','Your nickname, drafts, settings and results stay in localStorage in this browser for this site address. The game does not upload them. Clearing site data removes your progress. Before switching devices, use Transfer progress in your profile to save a JSON file. Open it in your new profile and confirm the merge.')]
+  ]
+  for(const [question,answer] of topics){
+   const item=document.createElement('details'),caption=document.createElement('summary'),p=document.createElement('p')
+   caption.textContent=question;p.textContent=answer;item.append(caption,p);faq.append(item)
   }
   $('#home footer').textContent=tr('Прогресс и награды сохраняются в этом браузере.','Your progress and awards are saved in this browser.')
   showArt()

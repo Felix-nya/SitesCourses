@@ -15,7 +15,7 @@ function harness(files,exportName){
  const context=vm.createContext({
   document:{querySelector:canvas,createElement:canvas},performance:{now:()=>now},
   matchMedia:()=>({matches:false}),requestAnimationFrame:f=>tick=f,tone:()=>{},
-  typeCampaign:types,quests:course.quests,env:null
+  Advanced:require('./advanced'),typeCampaign:types,quests:course.quests,env:null
  })
  for(const file of ['pixel',...files])vm.runInContext(fs.readFileSync(file+'.js','utf8'),context,{filename:file+'.js'})
  const api=vm.runInContext(exportName,context)
@@ -68,3 +68,15 @@ for(const q of signals.quests){
  tower.timeline()
 }
 console.log('15 signal timelines passed for success and failure')
+const games=harness(['journeys'],'Journeys')
+for(const [id,c] of Object.entries(require('./advanced'))){
+ for(let i=-1;i<c.quests.length;i++){
+  games.api.reset(id,i)
+  games.timeline()
+  for(const status of ['ok','mismatch']){
+   games.api.play({status})
+   games.timeline()
+  }
+ }
+}
+console.log('Archive and railway timelines passed')

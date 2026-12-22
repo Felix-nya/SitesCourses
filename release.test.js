@@ -1,0 +1,38 @@
+const assert=require('node:assert/strict')
+const build=require('./build')
+const routes={home:0,types:18,linq:43,signals:15,reflection:16,async:17}
+for(const bad of ['http://example.org','https://example.org/project','https://example.org/?test','https://me@example.org'])assert.throws(()=>build(bad,false))
+for(const domain of ['','https://example.org']){
+ const pages=build(domain,false)
+ const origin=domain||'https://example.test'
+ const titles=new Set()
+ assert.equal(pages.size,domain?12:11)
+ assert.equal(pages.has('sitemap.xml'),!!domain)
+ assert.equal(pages.get('robots.txt').includes('Sitemap:'),!!domain)
+ for(const [id,count] of Object.entries(routes)){
+  const route=id==='home'?'/':'/'+id+'/'
+  const url=origin+route
+  const html=pages.get(route.slice(1)+'index.html')
+  const ids=[...html.matchAll(/ id="([^"]+)"/g)].map(m=>m[1])
+  assert.equal(new Set(ids).size,ids.length)
+  assert.ok(html.includes('data-entry="'+id+'"'))
+  assert.equal((html.match(/<li>/g)||[]).length,count,id)
+  assert.equal((html.match(/<script /g)||[]).length,1)
+  assert.match(html,/zilesharp\.js\?v=[0-9a-f]{12}/)
+  assert.doesNotMatch(html,/ZileCode|localhost|127\.0\.0\.1/)
+  titles.add(html.match(/<title>(.+?)<\/title>/)[1])
+  assert.equal(html.includes('rel="canonical"'),!!domain)
+  if(domain){
+   assert.ok(pages.get('sitemap.xml').includes('<loc>'+url+'</loc>'))
+   assert.ok(html.includes('rel="canonical" href="'+url+'"'))
+  }
+  for(const [,value] of html.matchAll(/(?:href|src)="([^"]+)"/g)){
+   const address=new URL(value,url)
+   assert.equal(address.origin,origin)
+   const file=address.pathname.slice(1)+(address.pathname.endsWith('/')?'index.html':'')
+   assert.ok(pages.has(file),url+' links to missing '+file)
+  }
+ }
+ assert.equal(titles.size,6)
+}
+console.log('Release checks passed for all pages with and without a domain')

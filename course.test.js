@@ -79,3 +79,34 @@ for(const [type,[min,max]] of Object.entries(D.limits)){
 }
 assert.throws(()=>D.parse('float huge = '+'9'.repeat(60)+'F;'))
 console.log('Concurrent saves, denied storage and integer boundaries passed')
+
+{
+ const memory=new Map()
+ const dest=P.connect({types:3},{getItem:k=>memory.get(k),setItem:(k,v)=>memory.set(k,v)})
+ const src=P.connect({types:3},{getItem:()=>null})
+ const local=dest.profile.types
+ dest.profile.name='Felix'
+ local.draft['0-0']='local'
+ dest.save()
+ Object.assign(src.profile.types,{index:2,done:[true,false,true],draft:{'0-0':'old','1-0':'new','2-0':'locked'}})
+ const preview=dest.preview(src.backup())
+ assert.deepEqual([preview.lessons,preview.drafts],[1,1])
+ assert.equal(P.frontier(local),0)
+ assert.ok(preview.apply())
+ assert.equal(P.frontier(local),1)
+ assert.equal(local.index,1)
+ assert.deepEqual(local.draft,{'0-0':'local','1-0':'new'})
+ assert.equal(dest.profile.name,'Felix')
+ assert.equal(dest.preview(src.backup()).lessons,0)
+ src.profile.types.done.fill(true)
+ src.profile.types.finished=123
+ assert.ok(dest.preview(src.backup()).apply())
+ assert.equal(local.finished,123)
+ assert.equal(P.frontier(local),3)
+ for(const bad of ['{','{}','x'.repeat(2000001),src.backup().replace('true,true,true','1,true,true')])assert.throws(()=>dest.preview(bad))
+ const denied=P.connect({types:3},{getItem:()=>null,setItem(){throw Error('quota')}})
+ const before=denied.backup()
+ assert.equal(denied.preview(src.backup()).apply(),false)
+ assert.equal(denied.backup(),before)
+ console.log('Portable profiles, gaps, draft conflicts and rollback passed')
+}

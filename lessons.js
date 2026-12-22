@@ -104,4 +104,51 @@ function splitExample(example){
  if(match)return [method,'(from x in items\n where '+match[2]+'\n select x).'+match[1]+'()']
  return [method,method.replace(/^(\w+)\./,'(from x in $1 select x).')]
 }
+function lessonExamples(i,lesson){
+ const examples={
+  1:['items.Where(x => x.Price < 20 && x.Id > 2)','from x in items where x.Price < 20 && x.Id > 2 select x'],
+  2:['items.Select(x => x.Title)','from x in items select x.Title'],
+  5:['items.Where(x => x.Price > 5 && x.ShopId == 3).Select(x => x.Title)','from x in items where x.Price > 5 && x.ShopId == 3 select x.Title'],
+  6:['items.Where(x => x.Id == 1 || x.Id == 5).Select(x => x.Title)','from x in items where x.Id == 1 || x.Id == 5 select x.Title'],
+  8:['items.OrderByDescending(x => x.Price).Select(x => x.Title)','from x in items orderby x.Price descending select x.Title'],
+  9:['items.OrderByDescending(x => x.Price).ThenBy(x => x.Title)','from x in items orderby x.Price descending, x.Title select x'],
+  17:['items.LongCount()','(from x in items select x).LongCount()'],
+  19:['items.Where(x => x.ShopId == 3).Max(x => x.Price)','(from x in items where x.ShopId == 3 select x.Price).Max()'],
+  22:['items.Any(x => x.ShopId == 3 && x.Price < 5)','(from x in items where x.ShopId == 3 && x.Price < 5 select x).Any()'],
+  23:['items.All(x => x.Price > 0)','(from x in items select x.Price).All(p => p > 0)'],
+  26:['items.OrderByDescending(x => x.Price).Take(4)','(from x in items orderby x.Price descending select x).Take(4)']
+ }
+ return examples[i]||splitExample(lesson.example)
+}
 if(typeof module!=='undefined')module.exports=lessons
+
+function queryHint(i,q,en){
+ const say=(ru,english)=>en?english:ru
+ const hints={
+  0:['В from дай герою короткое имя. В where сравни его Class со строкой через ==. После select верни героя целиком.','Give the hero a name in from. Use == in where to compare Class with a string. Select the whole hero.'],
+  1:['В where объедини проверки Class и Level через &&. Уровень 7 тоже подходит. После select укажи самого героя.','Combine Class and Level tests with && in where. Include level 7. Select the whole hero.'],
+  7:['Между from и select поставь orderby по Level. По умолчанию уровни идут от меньшего к большему.','Place orderby on Level between from and select. The default order is ascending.'],
+  8:['В orderby после Power добавь descending. Затем выбери имя через select.','Put descending after Power in orderby. Then select the name.'],
+  9:['Укажи оба поля в одном orderby через запятую. После Level поставь descending, для Name оставь обычный порядок.','Use a single orderby with two comma-separated keys. Add descending to Level only, then sort by Name.'],
+  10:['В одном orderby укажи Class и Power через запятую. Поставь descending только после второго поля.','List Class and Power in one orderby, separated by a comma. Only the second key needs descending.'],
+  12:['После from напиши group, укажи самого героя, а после by выбери Class. Запрос уже возвращает группы.','Follow from with group, then the hero. Use Class as the key after by. The query already returns groups.'],
+  13:['Сгруппируй по Level. После by и ключа добавь into g, чтобы дать группе имя. В select вызови g.Count() для каждой группы.','Group by Level. Add into g after the key to name the group. In select call g.Count() for each group.'],
+  14:['В join назови гильдию g. Между on и equals укажи GuildId героя, справа от equals — Id гильдии. Выбери имя гильдии.','Name the guild g in join. Place the hero’s GuildId after on and the guild’s Id after equals. Select the guild name.'],
+  15:['До join отфильтруй героев через where по Level. Соедини GuildId и Id через equals. Здесь нужно имя героя.','Filter Level with where before join. Match GuildId to Id with equals, then select the hero’s name.'],
+  26:['Внутри скобок отсортируй по Level с descending и выбери самих героев. После скобок вызови Take.','Inside parentheses order by Level descending and select whole heroes. Call Take outside the parentheses.'],
+  42:['В where проверь Level. В orderby укажи Power с descending, затем через запятую Name. Выбери имя и вызови Take после скобок.','Filter by Level in where. Order by Power descending, then Name after a comma. Select names and call Take outside the parentheses.']
+ }
+ if(hints[i])return say(...hints[i])
+ if(i<=6)return say(...q.tip)
+ const suffix=say(' Заключи запрос вместе с выражением select в скобки и вызови метод после них.',' Wrap the entire query (including select) in parentheses and call the method outside.')
+ if([16,19,22,30,31,32,33,34,35].includes(i)){
+  const method={16:'Count',19:'Max',22:'Any',30:'First',31:'FirstOrDefault',32:'Last',33:'LastOrDefault',34:'Single',35:'SingleOrDefault'}[i]
+  return say('В where запиши условие отбора. Через select верни '+(i===19?'поле Power':'самого героя')+'. После закрывающей скобки запроса вызови '+method+' без аргументов.','Filter in where. Select '+(i===19?'Power':'the whole hero')+'. Call '+method+' with no arguments after the closing parenthesis.')
+ }
+ if([18,20,21,23].includes(i)){
+  const prop={18:'Mana',20:'Power',21:'Level',23:'Level'}[i]
+  return say('Выбери через select поле '+prop+'.','Select the '+prop+' field.')+suffix+(i===23?say(' В All сравнивай уже сами числа с порогом.',' In All compare the numbers directly with the threshold.'):'')
+ }
+ return say(...q.tip)+suffix
+}
+if(typeof module!=='undefined')Object.defineProperties(module.exports,{queryHint:{value:queryHint},lessonExamples:{value:lessonExamples}})

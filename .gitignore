@@ -1,0 +1,8 @@
+/dist/
+/ZileSharp.zip
+/preview-site/
+*.local
+.env
+.env.*
+*.pem
+*.key

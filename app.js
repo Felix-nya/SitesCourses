@@ -1,11 +1,11 @@
 const $=s=>document.querySelector(s),edit=$('textarea')
-const catalog={types:typeCampaign,linq:campaign,signals:signalCampaign}
+const catalog={types:typeCampaign,linq:campaign,signals:signalCampaign,...Advanced}
 const db=Progress.connect(Object.fromEntries(Object.entries(catalog).map(([k,v])=>[k,v.quests.length])))
 const profile=db.profile
-let id,state,quests,chapters,env,types,signals,review
+let id,state,quests,chapters,env,types,signals,advanced,review
 let report=null,pass=false,show=false,audio,feedback
 const tr=(a,b)=>profile.en?b:a
-const title=k=>k==='linq'?'LINQ Quest':k==='signals'?tr('Башня сигналов','Signal Tower'):tr('Алхимия типов','Type Alchemy')
+const title=k=>Advanced[k]?tr(...Advanced[k].name):k==='linq'?'LINQ Quest':k==='signals'?tr('Башня сигналов','Signal Tower'):tr('Алхимия типов','Type Alchemy')
 const key=()=>state.index+'-'+state.syntax
 const save=()=>{if(!db.save())$('#profile').textContent=tr('Нет сохранения','Not saved')}
 const sceneActions=document.createElement('div')
@@ -15,8 +15,20 @@ sceneActions.append(repeat,advance)
 $('#mentor').after(sceneActions)
 repeat.onclick=()=>playScene()
 advance.onclick=()=>$('#run').click()
+// The source tree works with Live Server. Release pages also support direct course URLs.
+const entry=document.documentElement.dataset.entry
+const rootURL=entry&&entry!=='home'?'../':'./'
+function courseURL(k,review=false){
+ if(entry)return rootURL+k+'/'+(review?'#review':'')
+ return '#'+k+(review?'/review':'')
+}
+if(entry)$('#brand').href=rootURL
 function route(){
- const [k,mode]=location.hash.slice(1).split('/')
+ let [k,mode]=location.hash.slice(1).split('/')
+ if(entry&&(!k||k==='review')){
+  mode=k
+  k=entry
+ }
  const playing=Object.hasOwn(catalog,k)
  $('#panel').close()
  $('#player').hidden=!playing
@@ -33,15 +45,23 @@ function resume(k){
  const item=profile[k],front=Progress.frontier(item)
  const target=front===item.done.length?k+'/review':k
  if(target===k)item.index=front||Math.min(0,item.index)
+ if(entry){
+  save()
+  const url=courseURL(k,front===item.done.length)
+  if(new URL(url,location.href).href===location.href)route()
+  else location.assign(url)
+  return
+ }
  if(location.hash==='#'+target)route()
  else location.hash=target
 }
 function start(k,practice){
  review=practice
  if(!review)profile.last=k
- id=k;types=id==='types';signals=id==='signals';state=profile[id];quests=catalog[id].quests;chapters=catalog[id].chapters
+ id=k;advanced=Advanced[k];types=id==='types';signals=id==='signals';state=profile[id];quests=catalog[id].quests;chapters=catalog[id].chapters
  if(review)state={...state,done:[...state.done],draft:{},index:-1}
  if(id!=='linq')state.syntax=0
+ $('#journey').hidden=!advanced
  $('#battle').hidden=id!=='linq';$('#alchemy').hidden=!types;$('#harbor').hidden=!signals
  $('#model').hidden=id!=='linq';$('#stats').hidden=id!=='linq'
  $('#method').hidden=$('#query').hidden=id!=='linq'
@@ -56,11 +76,13 @@ function load(i){
  $('#reference').open=false
  $('#lab').open=false
  $('#context').open=true
+ $('#definitions').open=false
  env=id!=='linq'?null:campaign.data(Math.max(0,i))
  resetStage();render();highlight()
 }
 function resetStage(){
- if(signals)TowerScene.reset(state.index)
+ if(advanced)Journeys.reset(id,state.index)
+ else if(signals)TowerScene.reset(state.index)
  else if(types)Workshop.reset(state.index)
  else stage.reset(state.index,env.heroes)
 }
@@ -106,7 +128,7 @@ function highlight(){
  pre.replaceChildren()
  $('#lines').textContent=edit.value.split('\n').map((_,i)=>i+1).join('\n')
  $('#lines').scrollTop=edit.scrollTop
- const parts=edit.value.split(/("(?:[^"\\\n]|\\.)*"|'(?:[^'\\\n]|\\.)*'|\b(?:var|int|uint|long|ulong|short|ushort|byte|sbyte|float|double|decimal|char|bool|string|true|false|null|new|event|delegate|void|public|private|from|in|where|select|join|on|equals|group|by|into|orderby|descending|ascending|[A-Z][A-Za-z]*|\d[\d_]*(?:\.\d+)?[uUlLfFdDmM]*)\b)/g)
+ const parts=edit.value.split(/("(?:[^"\\\n]|\\.)*"|'(?:[^'\\\n]|\\.)*'|\b(?:await|async|using|ref|typeof|nameof|lock|try|finally|catch|class|static|return|var|int|uint|long|ulong|short|ushort|byte|sbyte|float|double|decimal|char|bool|string|true|false|null|new|event|delegate|void|public|private|from|in|where|select|join|on|equals|group|by|into|orderby|descending|ascending|[A-Z][A-Za-z]*|\d[\d_]*(?:\.\d+)?[uUlLfFdDmM]*)\b)/g)
  for(const [i,part] of parts.entries()){
   const span=document.createElement('span')
   span.textContent=part
@@ -161,21 +183,21 @@ function render(){
  $('#sound').setAttribute('aria-pressed',profile.sound)
  $('#courses').textContent=tr('Курсы','Courses')
  $('#profile').textContent=tr('Профиль','Profile')
- $('#brand').ariaLabel=tr('ZileCode, главная','ZileCode home')
+ $('#brand').ariaLabel=tr('ZileSharp, главная','ZileSharp home')
  $('#lang').ariaLabel=$('#lang').title=tr('Switch to English','Переключить на русский')
  if(!id){Home.render();save();return}
  const i=state.index,intro=i<0,q=quests[Math.max(i,0)],lesson=id==='linq'?lessons[q.topic]:q
  $('#player h1').textContent=title(id)
- document.title=title(id)+' | ZileCode'
+ document.title=title(id)+' | ZileSharp'
  renderMap()
- $('.bar code').textContent=signals?'C# / System':types?'C#':'IEnumerable<Hero> heroes'
+ $('.bar code').textContent=advanced?(id==='reflection'?'System.Reflection':'System.Threading'):signals?'C# / System':types?'C#':'IEnumerable<Hero> heroes'
  $('#reviewMode').hidden=!review
  if(review){
   $('#reviewMode span').textContent=tr('Повторение. Новые попытки и код не сохраняются.','Review mode. Attempts and new drafts are temporary.')
   $('#compare').hidden=intro
   $('#compare').textContent=tr('Мой старый код','My saved code')
   $('#regular').textContent=tr('Выйти из повторения','Exit review')
-  $('#regular').href='#'+id
+  $('#regular').href=courseURL(id)
  }
  $('#jump').hidden=intro
  $('#toWorld').textContent=tr('Сцена','Scene')
@@ -184,9 +206,9 @@ function render(){
  $('#toTask').textContent=tr('Задание','Mission')
  $('#toCode').textContent=tr('Код','Code')
  $('#number').textContent=intro?tr('ПРОЛОГ  /  C#','PROLOGUE  /  C#'):tr('УРОВЕНЬ ','LEVEL ')+(i+1)+' / '+quests.length+'   '+q.topic
- $('#task h2').textContent=intro?(signals?tr('Делегаты и события','Delegates and events'):types?tr('Основы типов C#','C# type basics'):tr('Что такое LINQ?','What is LINQ?')):tr(...q.title)
+ $('#task h2').textContent=intro?(advanced?tr(...advanced.subject):signals?tr('Делегаты и события','Delegates and events'):types?tr('Основы типов C#','C# type basics'):tr('Что такое LINQ?','What is LINQ?')):tr(...q.title)
  $('#intro').hidden=!intro
- $('#intro').innerHTML=signals?'<p>'+tr(...signalCampaign.intro)+'</p>':types?tr('<p>Добро пожаловать в мастерскую! Счётчик принимает целые числа, горелка — логические значения, а этикетка — текст. В C# тип определяет, какие значения хранит переменная и как с ними можно работать.</p><p>Для каждого прибора напиши одно объявление переменной с начальным значением. Подробности и примеры найдёшь под заданием.</p>','<p>Welcome to the workshop! The counter takes integers, the burner takes a Boolean and the label takes text. In C# a type determines what a variable can hold and how you can use it.</p><p>Write one initialized variable declaration per device. Examples are below the exercise.</p>'):
+ $('#intro').innerHTML=advanced?'<p>'+tr(...advanced.intro).replaceAll('\n\n','</p><p>')+'</p>':signals?'<p>'+tr(...signalCampaign.intro)+'</p>':types?tr('<p>Добро пожаловать в мастерскую! Счётчик принимает целые числа, горелка — логические значения, а этикетка — текст. В C# тип определяет, какие значения хранит переменная и как с ними можно работать.</p><p>Для каждого прибора напиши одно объявление переменной с начальным значением. Подробности и примеры найдёшь под заданием.</p>','<p>Welcome to the workshop! The counter takes integers, the burner takes a Boolean and the label takes text. In C# a type determines what a variable can hold and how you can use it.</p><p>Write one initialized variable declaration per device. Examples are below the exercise.</p>'):
  tr('<p>LINQ (Language Integrated Query) позволяет писать запросы к данным прямо в C#. С его помощью можно найти заказы клиента в базе или собрать отряд героев.</p><p>В коллекции <b>heroes</b> каждая запись — объект <b>Hero</b>. Имя и класс героя хранятся как строки, уровень — как целое число.</p><p>Пиши одно выражение в стиле Method или Query. Справочник под игрой меняется с каждым заданием.</p>','<p>LINQ (Language Integrated Query) lets you query data in C#. You can look up customer orders or assemble a party of heroes.</p><p>Each row of <b>heroes</b> represents a <b>Hero</b>. Names and classes are strings. Levels are integers.</p><p>Enter one Method or Query expression. See the reference below each task.</p>')
  $('#lesson').textContent=tr(...lesson.brief)
  $('#lesson').hidden=$('.editor').hidden=$('#task > p').hidden=intro
@@ -194,15 +216,20 @@ function render(){
  $('#method').setAttribute('aria-pressed',state.syntax===0)
  $('#query').setAttribute('aria-pressed',state.syntax===1)
  $('#reset').ariaLabel=$('#reset').title=tr('Очистить черновик','Clear draft')
- $('#context').hidden=!signals||intro
- if(signals){
+ $('#context').hidden=!(signals||advanced)||intro
+ $('#definitions').hidden=!advanced||intro
+ if(advanced){
+  $('#definitions summary').textContent=tr('Доступные классы и методы','Available classes and methods')
+  $('#definitions pre').textContent=advanced.model
+ }
+ if(signals||advanced){
   $('#context summary').textContent=tr('Код задания','Mission code')
   const [before,after]=q.context.split('$')
   const gap=document.createElement('mark')
   gap.textContent=tr('// твой код','// your code')
   $('#context pre').replaceChildren(before,gap,after)
  }
- edit.placeholder=signals?tr('Напиши код для пропуска','Fill the gap in the code'):types?tr('Объяви переменную','Declare a variable'):tr('Напиши запрос к данным отряда','Write a query for the party')
+ edit.placeholder=signals||advanced?tr('Напиши код для пропуска','Fill the gap in the code'):types?tr('Объяви переменную','Declare a variable'):tr('Напиши запрос к данным отряда','Write a query for the party')
  edit.setAttribute('aria-label',id==='linq'?'LINQ':'C#')
  $('#dialect').hidden=id==='linq'
  const end=pass&&quests[i+1]?.chapter!==q.chapter
@@ -212,25 +239,27 @@ function render(){
  $('#hint').textContent=show?tr('Скрыть','Hide'):tr('Подсказка','Hint')
  $('#run').textContent=intro?tr('Начать приключение →','Start adventure →'):pass?(i===quests.length-1?tr('Моя награда','My award'):tr('Дальше →','Next →')):tr('▶ Выполнить','▶ Run')
  $('#tip').hidden=!show||pass||intro
- $('#tip').textContent=tr(...q.tip)
+ $('#hint').setAttribute('aria-expanded',String(!$('#tip').hidden))
+ $('#tip span').textContent=id==='linq'&&state.syntax?queryHint(i,q,profile.en):tr(...q.tip)
+ $('#toExample').textContent=tr('Разобрать пример','See an example')
+ $('#backToEditor').textContent=tr('Вернуться к коду','Back to code')
+ $('#backToEditor').hidden=intro
  $('#reference summary').textContent=(intro?tr('Как начать','Getting started'):q.topic)+tr(' — подробнее и примеры',' — details and examples')
  $('#guide').textContent=tr(...lesson.detail)
  $('#methodExampleLabel').hidden=id!=='linq'
  $('#examples').textContent=lesson.example
- if(id==='linq'&&[1,5,6].includes(i))$('#examples').textContent=[
- 'items.Where(x => x.Price < 20 && x.Id > 2)\nfrom x in items where x.Price < 20 && x.Id > 2 select x',
- 'items.Where(x => x.Price > 5 && x.ShopId == 3).Select(x => x.Title)\nfrom x in items where x.Price > 5 && x.ShopId == 3 select x.Title',
- 'items.Where(x => x.Id == 1 || x.Id == 5).Select(x => x.Title)\nfrom x in items where x.Id == 1 || x.Id == 5 select x.Title'
- ][[1,5,6].indexOf(i)]
- if(id==='linq'&&i===2)$('#examples').textContent='items.Select(x => x.Title)\nfrom x in items select x.Title'
  $('#syntaxPair').hidden=id!=='linq'
  if(id==='linq'){
-  const [method,query]=splitExample($('#examples').textContent)
+  const [method,query]=lessonExamples(i,lesson)
   $('#examples').textContent=method
   $('#queryExample').textContent=query
   if(query.startsWith('('))$('#guide').textContent+=tr('\n\nВ Query запрос в скобках создаёт последовательность. После скобок вызываем метод, для которого нет отдельного ключевого слова.','\n\nThe query in parentheses produces a sequence. Call a method after it for operations without a query keyword.')
  }
- feedback=signals?{
+ feedback=advanced?{
+  animate:!!report&&report.status!=='syntax',
+  text:pass?tr(...q.outcome):report?tr(...report.problem):'',
+  example:report?.status==='syntax'?lesson.example:''
+ }:signals?{
   animate:!!report&&report.status!=='syntax',
   text:pass?(q.kind==='delegate'||q.kind==='event'?tr('Объявление готово. Пора подключать обработчики!','Declaration complete. Time to connect handlers!'):tr('Сигнал доставлен!','Signal delivered!')):report?tr(...report.problem):'',
   example:report?.status==='syntax'?lesson.example:''
@@ -244,7 +273,7 @@ function render(){
   stage.value=report?.result
   renderData()
  }
- Inspector.render(id,report)
+ Inspector.render(id,report,q,edit.value)
  Experiments.render(id,i,edit)
  $('#felix').textContent=tr('Феликс','Felix')
  Pixel.avatar($('#cat'),pass?'joy':report?'sad':'happy')
@@ -268,17 +297,18 @@ function render(){
 }
 function playScene(){
  edit.blur()
- const c=signals?$('#harbor'):types?$('#alchemy'):$('#battle')
+ const c=advanced?$('#journey'):signals?$('#harbor'):types?$('#alchemy'):$('#battle')
  const rect=c.getBoundingClientRect()
  if(rect.top<(narrow.matches?55:0)||rect.bottom>innerHeight)c.scrollIntoView({block:'start'})
- if(signals)TowerScene.play(report)
+ if(advanced)Journeys.play(report)
+ else if(signals)TowerScene.play(report)
  else if(types)Workshop.play(report)
  else stage.play(pass?null:feedback)
 }
 function check(){
  if(!Progress.open(state,state.index)||state.index<0)return
  resetStage();state.attempts++
- try{report=signals?Dispatch.evaluate(quests[state.index],edit.value):types?Declarations.evaluate(quests[state.index],edit.value):grade(state.index,edit.value,campaign,Linq)}
+ try{report=advanced?AdvancedCheck.evaluate(quests[state.index],edit.value):signals?Dispatch.evaluate(quests[state.index],edit.value):types?Declarations.evaluate(quests[state.index],edit.value):grade(state.index,edit.value,campaign,Linq)}
  catch(error){
   if(id!=='linq')console.error(error)
   report={status:'syntax',error,problem:['Не удалось разобрать код. Проверь синтаксис.','Unable to parse the code. Check the syntax.']}
@@ -320,6 +350,16 @@ $('#run').onclick=()=>{
  $(matchMedia('(max-width:900px)').matches?'#task':'#world').scrollIntoView({block:'start'})
 }
 $('#hint').onclick=()=>{show=!show;render();if(show)$('#tip').scrollIntoView({block:'nearest'})}
+$('#hint').setAttribute('aria-controls','tip')
+$('#toExample').onclick=()=>{
+ $('#reference').open=true
+ $('#reference summary').focus({preventScroll:true})
+ $('#reference').scrollIntoView({block:'start'})
+}
+$('#backToEditor').onclick=()=>{
+ edit.focus({preventScroll:true})
+ $('.editor').scrollIntoView({block:'center'})
+}
 $('#map').onchange=e=>load(Number(e.target.value))
 function openAtlas(){
  const content=$('#contents')
@@ -369,6 +409,7 @@ function openAtlas(){
   map.append(group)
  }
  $('#close').ariaLabel=tr('Закрыть','Close')
+ $('#contents h2').id='dialogHeading'
  $('#panel').showModal()
  const current=map.querySelector('[aria-current]')
  if(current)current.scrollIntoView({block:'nearest'})
@@ -396,6 +437,7 @@ $('#compare').onclick=()=>{
   content.append(empty)
  }
  $('#close').ariaLabel=tr('Закрыть','Close')
+ $('#contents h2').id='dialogHeading'
  $('#panel').showModal()
  $('#panel').scrollTop=0
 }
@@ -405,8 +447,8 @@ $('#next').onclick=()=>load(state.index+1)
 ;['#method','#query'].forEach((selector,j)=>$(selector).onclick=()=>{if(id==='linq'&&state.syntax!==j){state.syntax=j;load(state.index)}})
 const narrow=matchMedia('(max-width:900px)')
 function placeSnippet(){
- if(narrow.matches)$('.editor').before($('#context'))
- else $('#world').append($('#context'))
+ if(narrow.matches)$('.editor').before($('#context'),$('#definitions'))
+ else $('#world').append($('#context'),$('#definitions'))
 }
 placeSnippet()
 narrow.addEventListener('change',placeSnippet)
@@ -416,7 +458,7 @@ function award(k){
  card.width=960;card.height=500;card.className='award'
  const g=card.getContext('2d')
  const item=profile[k],n=item.done.length
- g.fillStyle=k==='linq'?'#272044':k==='signals'?'#342762':'#153e44';g.fillRect(0,0,960,500)
+ g.fillStyle=k==='reflection'?'#462652':k==='async'?'#173651':k==='linq'?'#272044':k==='signals'?'#342762':'#153e44';g.fillRect(0,0,960,500)
  g.strokeStyle='#ffce62';g.lineWidth=5;g.strokeRect(17,17,926,466)
  for(let j=0;j<68;j++){
   g.fillStyle=j%3?'#ffffff30':'#ffce6255';g.fillRect(35+j*113%890,32+j*79%425,6,6)
@@ -426,7 +468,7 @@ function award(k){
  function line(text,y,size,c='#fff6df'){
   g.font='bold '+size+'px Segoe UI, sans-serif';g.fillStyle=c;g.fillText(text,340,y,560)
  }
- line('ZileCode   /   C#',90,29,'#ffc962')
+ line('ZileSharp   /   C#',90,29,'#ffc962')
  line(title(k),170,53)
  line(profile.name||tr('Искатель','Adventurer'),250,42,'#94f4d0')
  line(tr('Пройдено уровней: ','Levels completed: ')+n+' / '+n,318,28)
@@ -442,7 +484,8 @@ function openProfile(earned){
   const node=document.createElement(el)
   node.textContent=text;parent.append(node);return node
  }
- add('h2',earned?tr('Курс пройден!','Course complete!'):tr('Мой профиль','My profile'))
+ const heading=add('h2',earned?tr('Курс пройден!','Course complete!'):tr('Мой профиль','My profile'))
+ heading.id='dialogHeading'
  $('#close').ariaLabel=tr('Закрыть','Close')
  {
   const name=add('input','')
@@ -452,6 +495,15 @@ function openProfile(earned){
   update.onclick=()=>{profile.name=name.value.trim();save();openProfile(earned)}
   add('p',tr('Прогресс и награды хранятся в этом браузере.','Progress and awards are stored in this browser.'))
  }
+ addTransfer(content,db,add,()=>{
+  if(id&&!review)load(state.index)
+  else render()
+  openProfile()
+  const msg=document.createElement('p')
+  msg.textContent=tr('Готово! Прогресс объединён.','Progress merged successfully.')
+  msg.setAttribute('role','status')
+  $('#dialogHeading').after(msg)
+ })
  for(const k of Object.keys(catalog).sort((a,b)=>Number(b===earned)-Number(a===earned))){
   const item=profile[k],n=item.done.length,done=Progress.frontier(item)
   const row=add('section','')
@@ -460,7 +512,7 @@ function openProfile(earned){
   if(done===n){
    const card=award(k);row.append(card)
    add('button',tr('Скачать PNG','Save PNG'),row).onclick=()=>{
-    const a=document.createElement('a');a.download='ZileCode-'+k+'.png';a.href=card.toDataURL();a.click()
+    const a=document.createElement('a');a.download='ZileSharp-'+k+'.png';a.href=card.toDataURL();a.click()
    }
   }
   const go=add('button',done===n?tr('Повторить','Review'):done?tr('Продолжить','Continue'):tr('Открыть','Open'),row)
@@ -470,8 +522,10 @@ function openProfile(earned){
  $('#panel').scrollTop=0
 }
 $('#close').onclick=()=>$('#panel').close()
-$('#courses').onclick=()=>{if(location.hash==='#library')$('#library').scrollIntoView();else location.hash='library'}
+$('#courses').onclick=()=>{if(entry&&entry!=='home')location.assign(rootURL+'#library');else if(location.hash==='#library')$('#library').scrollIntoView();else location.hash='library'}
 $('#profile').onclick=()=>openProfile()
+window.addEventListener('pageshow',event=>{if(event.persisted){db.sync();route()}})
 window.addEventListener('hashchange',route)
 window.addEventListener('storage',e=>{if(e.key===Progress.key){db.sync();render()}})
 route()
+$('#prelude')?.remove()
