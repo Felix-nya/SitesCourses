@@ -389,3 +389,14 @@ dialog::backdrop{background:#241c40a8}
 #inspect .resultCheck{padding:0;margin:0;border:0;box-shadow:none}
 .resultCheck p{line-height:1.55;margin:10px 0}
 .resultCheck pre{font:14px/1.5 Consolas,monospace;overflow:auto;background:#29283e;color:#f8f6ff;padding:12px;border-radius:7px;tab-size:4}
+
+#metricsChoice{width:min(1180px,94%);margin:18px auto;padding:16px 20px;display:flex;align-items:center;gap:16px;background:#fffcf5;border:2px solid #28283e;border-radius:12px;box-shadow:0 3px #28283e;line-height:1.45;font-size:15px}
+#metricsChoice>div:first-child{flex:1}
+#metricsChoice b{font-size:17px}
+#metricsChoice p{margin:4px 0}
+#metricsChoice details{padding:0;margin:6px 0 0;border:none;box-shadow:none;background:none}
+#metricsChoice summary,#metricsChoice a{font:600 14px 'Segoe UI',sans-serif;color:#553892}
+#metricsChoice>div+div{display:flex;gap:10px;flex-wrap:wrap}
+#metricsChoice button{flex:1;background:#ede6ff;min-width:110px}
+#metricsSettings{display:block;margin:10px auto 28px;background:transparent;color:#594579;font:600 14px 'Segoe UI',sans-serif;text-decoration:underline;border:0;box-shadow:none}
+@media(max-width:800px){#metricsChoice{flex-direction:column;align-items:stretch;gap:12px;padding:14px;font-size:14px}#metricsChoice button{padding:9px 5px;font-size:14px}}

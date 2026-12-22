@@ -2,6 +2,10 @@ const $=s=>document.querySelector(s),edit=$('textarea')
 const catalog={types:typeCampaign,linq:campaign,signals:signalCampaign,...Advanced}
 const db=Progress.connect(Object.fromEntries(Object.entries(catalog).map(([k,v])=>[k,v.quests.length])))
 const profile=db.profile
+const metrics=createMetrics(window)
+function eventGoal(name,course=id){
+ metrics.goal(name,course,state?.index+1,profile.en)
+}
 let id,state,quests,chapters,env,types,signals,advanced,review
 let report=null,pass=false,show=false,audio,feedback
 const tr=(a,b)=>profile.en?b:a
@@ -307,6 +311,7 @@ function playScene(){
 }
 function check(){
  if(!Progress.open(state,state.index)||state.index<0)return
+ if(!review&&state.index===0&&!state.attempts&&!state.done[0])eventGoal('course_start')
  resetStage();state.attempts++
  try{report=advanced?AdvancedCheck.evaluate(quests[state.index],edit.value):signals?Dispatch.evaluate(quests[state.index],edit.value):types?Declarations.evaluate(quests[state.index],edit.value):grade(state.index,edit.value,campaign,Linq)}
  catch(error){
@@ -314,7 +319,12 @@ function check(){
   report={status:'syntax',error,problem:['Не удалось разобрать код. Проверь синтаксис.','Unable to parse the code. Check the syntax.']}
  }
  pass=report.status==='ok'
- if(pass)Progress.complete(state,state.index)
+ const fresh=!review&&!state.done[state.index]
+ const finished=pass&&Progress.complete(state,state.index)
+ if(fresh){
+  eventGoal(pass?'level_complete':'level_error')
+  if(finished)eventGoal('course_complete')
+ }
  render()
  tone(pass?[523,659,784]:[275,220])
  if(feedback.animate)playScene()
@@ -339,7 +349,7 @@ $('#toCode').onclick=()=>{
  $('.editor').scrollIntoView()
  edit.focus({preventScroll:true})
 }
-$('#lang').onclick=()=>{profile.en=!profile.en;render()}
+$('#lang').onclick=()=>{profile.en=!profile.en;render();eventGoal('language_change')}
 $('#sound').onclick=()=>{profile.sound=!profile.sound;tone([523,784]);render()}
 $('#reset').onclick=()=>{delete state.draft[key()];edit.value='';if(pass)load(state.index);else{highlight();save()}edit.focus()}
 $('#replay').onclick=playScene
@@ -349,7 +359,13 @@ $('#run').onclick=()=>{
  load(state.index+1)
  $(matchMedia('(max-width:900px)').matches?'#task':'#world').scrollIntoView({block:'start'})
 }
-$('#hint').onclick=()=>{show=!show;render();if(show)$('#tip').scrollIntoView({block:'nearest'})}
+$('#hint').onclick=()=>{
+ show=!show;render()
+ if(show){
+  if(!review&&!state.done[state.index])eventGoal('hint_open')
+  $('#tip').scrollIntoView({block:'nearest'})
+ }
+}
 $('#hint').setAttribute('aria-controls','tip')
 $('#toExample').onclick=()=>{
  $('#reference').open=true
@@ -513,6 +529,7 @@ function openProfile(earned){
    const card=award(k);row.append(card)
    add('button',tr('Скачать PNG','Save PNG'),row).onclick=()=>{
     const a=document.createElement('a');a.download='ZileSharp-'+k+'.png';a.href=card.toDataURL();a.click()
+    eventGoal('certificate_download',k)
    }
   }
   const go=add('button',done===n?tr('Повторить','Review'):done?tr('Продолжить','Continue'):tr('Открыть','Open'),row)
@@ -529,3 +546,4 @@ window.addEventListener('hashchange',route)
 window.addEventListener('storage',e=>{if(e.key===Progress.key){db.sync();render()}})
 route()
 $('#prelude')?.remove()
+metrics.mount()
