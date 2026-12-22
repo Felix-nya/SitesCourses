@@ -154,11 +154,10 @@ const Home=(()=>{
   }
  }
  function render(){
-  document.title=tr('ZileSharp | Изучай C# играя','ZileSharp | Learn C# by playing')
   const ids=Object.keys(catalog)
   const data={
-   types:[tr('Основы','Basics'),tr('Свари зелье вместе с Феликсом. Подбери типы для ингредиентов, от целых чисел до массивов.','Brew a potion with Felix. Pick the right types for ingredients, from integers to arrays.')],
-   linq:[tr('Запросы','Queries'),tr('Собери гильдию героев. Фильтруй отряд, сортируй бойцов и объединяй данные с помощью LINQ.','Build a guild of heroes. Filter your party, rank fighters and combine data with LINQ.')],
+   types:[tr('Типы данных C#','C# data types'),tr('Свари зелье вместе с Феликсом. Подбери типы для ингредиентов, от целых чисел до массивов.','Brew a potion with Felix. Pick the right types for ingredients, from integers to arrays.')],
+   linq:[tr('Запросы LINQ','LINQ queries'),tr('Собери гильдию героев. Фильтруй отряд, сортируй бойцов и объединяй данные с помощью LINQ.','Build a guild of heroes. Filter your party, rank fighters and combine data with LINQ.')],
    signals:[tr('Делегаты и события','Delegates and events'),tr('Зажги маяки. Свяжи методы с делегатами и настрой подписки на события.','Light the beacons. Bind methods to delegates and manage event subscriptions.')]
   }
   const done=k=>Progress.frontier(profile[k]),total=k=>profile[k].done.length
@@ -173,7 +172,7 @@ const Home=(()=>{
    }
   }
   $('.welcome h1').innerHTML=tr('Изучай <em>C#</em><br>играя','Learn <em>C#</em><br>by playing')
-  $('.welcome p').textContent=tr('Пиши код, проходи уровни и смотри, как твои решения меняют мир игры. Феликс подскажет, если застрянешь.','Write code, beat levels and watch your solutions change the game world. Felix will help if you get stuck.')
+  $('.welcome p').textContent=tr('109 задач в пяти бесплатных тренажёрах. Пиши код прямо в браузере, а Феликс подскажет, если застрянешь.','109 exercises in five free games. Write code in your browser and ask Felix for a hint when you get stuck.')
   celebrating=ids.every(k=>done(k)===total(k))
   if(celebrating){
    $('.welcome h1').innerHTML=tr('Все курсы<br><em>пройдены!</em>','All courses<br><em>complete!</em>')

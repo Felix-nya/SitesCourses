@@ -5,14 +5,7 @@ const assert=require('node:assert/strict')
 const advanced=require('./advanced')
 const catalog={types:require('./types'),linq:require('./levels'),signals:require('./signals'),...advanced}
 const lessons=require('./lessons')
-const metadata={
- types:['Алхимия типов C#','Научись объявлять переменные, выбирать числовые типы, работать со строками, массивами и nullable в C#.'],
- linq:['LINQ Quest','Практикуй LINQ в C# на игровых данных. Изучи Where, Select, сортировку, GroupBy, Join и агрегаты в синтаксисе Method и Query.'],
- signals:['Башня сигналов','Научись работать с делегатами и событиями C#. Подключай Action, Func и Predicate, пиши лямбды и управляй подписками.'],
- reflection:['Рефлексия и атрибуты C#','Исследуй типы с помощью System.Reflection. Читай и изменяй свойства, вызывай методы и создавай собственные атрибуты.'],
- async:['Многопоточность и асинхронность C#','Изучи async и await, Task.WhenAll, потоки, блокировки и отмену задач на примере железной дороги.']
-}
-const escape=s=>s.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
+const {pages,guide,esc:escape}=require('./pages')
 function build(origin='',write=true){
  if(origin){
   const url=new URL(origin)
@@ -40,32 +33,34 @@ function build(origin='',write=true){
  const href=id=>id==='home'?'/':'/'+id+'/'
  for(const id of routes){
   const home=id==='home',prefix=home?'':'../'
-  const heading=home?'ZileSharp — изучай C# играя':metadata[id][0]
-  const description=home?'Бесплатные интерактивные курсы C# с Феликсом. Пиши код в браузере, проходи игровые задания и получай подсказки на русском и английском языках.':metadata[id][1]
-  const summary=home?ids.map(k=>'<h2><a href="'+k+'/">'+escape(metadata[k][0])+'</a></h2><p>'+escape(metadata[k][1])+'</p>').join('\n'):
-   catalog[id].chapters.map(([chapter],i)=>{
-    const rows=catalog[id].quests.filter(q=>q.chapter===i).map(q=>{
-     const lesson=id==='linq'?lessons[q.topic]:q
-     return '<li><b>'+escape(q.title[0])+'</b> — '+escape(lesson.brief[0])+'</li>'
-    }).join('\n')
-    return '<h2>'+escape(chapter)+'</h2><ul>'+rows+'</ul>'
-   }).join('\n')
+  const heading=pages[id].name[0],description=pages[id].desc[0]
+  const summary=home?ids.map(k=>'<h2><a href="'+k+'/">'+escape(pages[k].name[0])+'</a></h2><p>'+escape(pages[k].desc[0])+'</p>').join('\n'):''
   const fallback='<main id="prelude"><h1>'+escape(heading)+'</h1><p>'+escape(description)+'</p><noscript>Для запуска игр включи JavaScript.</noscript>'+summary+'</main>'
-  const meta=['<title>'+escape(home?heading:heading+' | ZileSharp')+'</title>',
+  const meta=['<title>'+escape(heading+' | ZileSharp')+'</title>',
    '<meta name="description" content="'+escape(description)+'">',
    '<meta property="og:type" content="website">',
    '<meta property="og:title" content="'+escape(heading)+'">',
    '<meta property="og:description" content="'+escape(description)+'">',
    '<meta property="og:site_name" content="ZileSharp">']
   if(origin)meta.push('<link rel="canonical" href="'+origin+href(id)+'">','<meta property="og:url" content="'+origin+href(id)+'">')
+  const schema={'@context':'https://schema.org','@type':home?'WebSite':'Course',name:home?'ZileSharp':heading,
+   description,inLanguage:['ru','en'],isAccessibleForFree:true}
+  if(origin)schema.url=origin+href(id)
+  if(!home){
+   schema.provider={'@type':'Organization',name:'ZileSharp'}
+   if(origin)schema.provider.url=origin+'/'
+   schema.teaches=catalog[id].chapters.map(c=>c[0])
+  }
+  meta.push('<script type="application/ld+json">'+JSON.stringify(schema).replaceAll('<','\\u003c')+'</script>')
   const page=template.replace('<html lang="ru">','<html lang="ru" data-entry="'+id+'">')
    .replace(/<title>.*?<\/title>\n<meta name="description".*?>/,()=>meta.join('\n'))
+   .replace('<section id="courseGuide" hidden></section>',()=>home?'<section id="courseGuide" hidden></section>':'<section id="courseGuide" data-course="'+id+'">'+guide(id,catalog,lessons)+'</section>')
    .replace('href="style.css"','href="'+prefix+'style.css?v='+stamp+'"')
    .replace('href="favicon.svg"','href="'+prefix+'favicon.svg"')
    .replace('href="#home"','href="'+(prefix||'./')+'"')
    .replace('<main id="home"',()=>fallback+'\n<main id="home"')
    .replace(/(?:<script src="[\w-]+\.js"><\/script>\s*)+/g,'<script src="'+prefix+'zilesharp.js?v='+stamp+'"></script>')
-  assert.equal(page.match(/<script /g).length,1)
+  assert.equal(page.match(/<script src=/g).length,1)
   add(href(id).slice(1)+'index.html',page)
  }
  add('robots.txt','User-agent: *\nAllow: /\n'+(origin?'Sitemap: '+origin+'/sitemap.xml\n':''))

@@ -21,6 +21,26 @@ repeat.onclick=()=>playScene()
 advance.onclick=()=>$('#run').click()
 // The source tree works with Live Server. Release pages also support direct course URLs.
 const entry=document.documentElement.dataset.entry
+const headingNode=$('#prelude h1')||document.createElement('h1')
+const courseGuide=$('#courseGuide')
+function renderPage(){
+ const page=CoursePages.pages[id||'home']
+ const heading=tr(...page.name)
+ document.title=heading+' | ZileSharp'
+ $('meta[name="description"]').content=tr(...page.desc)
+ const host=id?$('#player .line'):$('.welcome')
+ if(headingNode.parentElement!==host)host.prepend(headingNode)
+ courseGuide.hidden=!id
+ if(!id)return
+ const subject=document.createElement('span')
+ subject.textContent=heading.split(' — ')[0]
+ headingNode.replaceChildren(subject,title(id))
+ const lang=profile.en?'en':'ru'
+ if(courseGuide.dataset.course===id&&(courseGuide.dataset.lang||'ru')===lang)return
+ courseGuide.innerHTML=CoursePages.guide(id,catalog,lessons,profile.en,entry?rootURL:'#')
+ courseGuide.dataset.course=id
+ courseGuide.dataset.lang=lang
+}
 const rootURL=entry&&entry!=='home'?'../':'./'
 function courseURL(k,review=false){
  if(entry)return rootURL+k+'/'+(review?'#review':'')
@@ -180,6 +200,7 @@ function renderData(){
 function render(){
  document.body.classList.toggle('prologue',!!id&&state.index<0)
  document.documentElement.lang=profile.en?'en':'ru'
+ renderPage()
 
  $('#lang').textContent=tr('EN','RU')
  $('#sound').textContent=profile.sound?'♫':'♫ ×'
@@ -191,8 +212,6 @@ function render(){
  $('#lang').ariaLabel=$('#lang').title=tr('Switch to English','Переключить на русский')
  if(!id){Home.render();save();return}
  const i=state.index,intro=i<0,q=quests[Math.max(i,0)],lesson=id==='linq'?lessons[q.topic]:q
- $('#player h1').textContent=title(id)
- document.title=title(id)+' | ZileSharp'
  renderMap()
  $('.bar code').textContent=advanced?(id==='reflection'?'System.Reflection':'System.Threading'):signals?'C# / System':types?'C#':'IEnumerable<Hero> heroes'
  $('#reviewMode').hidden=!review

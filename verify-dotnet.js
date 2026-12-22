@@ -12,11 +12,29 @@ fs.writeFileSync(path.join(dir,'check.csproj'),'<Project Sdk="Microsoft.NET.Sdk"
 const methods=quests.flatMap((q,i)=>[q.solution,alternatives[i]])
 const lessons=require('./lessons')
 const pairs=quests.map((q,i)=>lessons.lessonExamples(i,lessons[q.topic]))
+const samples=Object.values(require('./pages').pages).filter(p=>p.code)
+const examples=samples.flatMap(p=>p.other?[p,{...p,code:p.code.replace(/var sizes[^;]+;/,p.other)}]:[p])
+const demoClasses=examples.map(({code,output},i)=>{
+ const [body,types]=code.split('\n\nclass ')
+ return `class Guide${i} {
+ ${types?'class '+types:''}
+ public static async System.Threading.Tasks.Task Run(){
+  using var capture = new System.IO.StringWriter();
+  var saved = Console.Out;
+  Console.SetOut(capture);
+  try { ${body} } finally { Console.SetOut(saved); }
+  if(capture.ToString().Trim() != ${JSON.stringify(output)}) throw new Exception("Guide ${i}");
+ }
+ }`
+})
 const cs=`#pragma warning disable CS8321, CS0067, CS8632, CS0219, CS0162
 using System;
 using System.Linq;
 using System.Collections.Generic;
 using System.Text.Json;
+using System.Threading.Tasks;
+${examples.map((_,i)=>'await Guide'+i+'.Run();').join('\n')}
+Console.WriteLine("All six guide examples matched the published output");
 {
  var items=new[]{
   new {Id=12,Price=7,Title="Pear",ShopId=3},
@@ -47,7 +65,9 @@ ${fixtures.statements}
 ${fixtures.classes}
 record Hero(string Name,string Class,int Level,int? Power,int? Mana,int? GuildId);
 record Guild(int Id,string Name);
-record Case(int i,Hero[] heroes,Guild[] guilds,string[] reserve);`
+record Case(int i,Hero[] heroes,Guild[] guilds,string[] reserve);
+#pragma warning disable CS1998
+${demoClasses.join('\n')}`
 fs.writeFileSync(path.join(dir,'Program.cs'),cs)
 fs.writeFileSync(path.join(dir,'data.json'),JSON.stringify(cases.map(({i,env})=>({i,...env}))))
 execFileSync('dotnet',['run','--project','check.csproj','--disable-build-servers','-p:UseSharedCompilation=false'],{cwd:dir,stdio:'inherit',env:{...process.env,DOTNET_CLI_USE_MSBUILD_SERVER:'0',DOTNET_CLI_HOME:dir,DOTNET_NOLOGO:'1',DOTNET_CLI_TELEMETRY_OPTOUT:'1'}})
