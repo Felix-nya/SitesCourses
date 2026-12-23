@@ -25,7 +25,9 @@ if (!File.Exists(keyFile)) File.WriteAllText(keyFile, Convert.ToHexString(Random
 var secret = Encoding.UTF8.GetBytes("Bearer " + File.ReadAllText(keyFile).Trim());
 if (secret.Length != 71) throw new InvalidOperationException("Invalid admin key");
 var db = new Inbox(dir);
+db.PurgeExpired();
 builder.Services.AddSingleton(db);
+builder.Services.AddHostedService<Retention>();
 builder.Services.AddHostedService<Notifier>();
 var app = builder.Build();
 var sites = new Dictionary<string,string> { ["https://zilesharp.ru"]="zilesharp.ru" };
@@ -57,7 +59,7 @@ app.Use(async (ctx,next) => {
     await next();
 });
 app.MapPost("/api/feedback", (HttpContext ctx, Entry e) => {
-    if (e.Kind is not ("bug" or "idea" or "review") || e.Language is not ("ru" or "en")
+    if (e.Consent!="2026-12-23" || e.Kind is not ("bug" or "idea" or "review") || e.Language is not ("ru" or "en")
         || e.Id==Guid.Empty || e.Rating is <1 or >5 || e.Message?.Length>2000 || e.Code?.Length>8000
         || (string.IsNullOrWhiteSpace(e.Message) && (e.Kind!="review" || e.Rating==null))
         || (e.Code!=null && (e.Kind!="bug" || e.Level==null || !e.Attach))
@@ -79,4 +81,14 @@ app.MapDelete("/admin/{id:int}", (int id) =>
     db.Delete(id) ? Results.NoContent() : Results.NotFound());
 app.Run();
 
-record Entry(Guid Id,string? Kind,int? Rating,string? Message,string? Course,int? Level,string? Language,bool Attach,string? Code);
+record Entry(Guid Id,string? Kind,int? Rating,string? Message,string? Course,int? Level,string? Language,bool Attach,string? Code,string? Consent);
+sealed class Retention(Inbox inbox, ILogger<Retention> log):BackgroundService
+{
+    protected override async Task ExecuteAsync(CancellationToken ct) {
+        using var timer=new PeriodicTimer(TimeSpan.FromHours(1));
+        while(await timer.WaitForNextTickAsync(ct)) {
+            try { inbox.PurgeExpired(); }
+            catch(SqliteException ex) { log.LogError("Retention failed (SQLite {Code})",ex.SqliteErrorCode); }
+        }
+    }
+}

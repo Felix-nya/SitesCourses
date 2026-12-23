@@ -27,7 +27,9 @@ function openFeedback(){
  <label for="mailText"></label>
  <textarea id="mailText" rows="4" maxlength="2000" class="ym-disable-keys"></textarea>
  <div class="attach" hidden><label><input type="checkbox"> ${tr('Приложить код из редактора','Attach code from editor')}</label><pre hidden></pre></div>
- <p>${tr('Текст отзыва придёт команде ZileSharp в Telegram через Cloudflare. Приложенный код останется в админке. Не указывай личные данные, пароли и ключи.','Your message goes to the ZileSharp team on Telegram via Cloudflare. Attached code stays in the admin panel. Leave out personal data, passwords and keys.')}</p>
+ <p>${tr('Не указывай личные данные, пароли и ключи. В Telegram через Cloudflare уходит только номер и категория.','Leave out personal data, passwords and keys. Only the ticket number and category go to Telegram via Cloudflare.')}</p>
+ <label class="mailConsent"><input type="checkbox" required name="consent"><span>${tr('Даю Шардину Олегу Геннадьевичу согласие на обработку отзыва, данных урока и выбранного вложения для разбора обращения и улучшения курсов на срок до 12 месяцев.','I consent to Oleg Shardin processing my feedback, lesson details and any selected attachment to review my report and improve courses for up to 12 months.')}</span></label>
+ <p><a href="${rootURL}privacy.html${tr('','#en')}" target="_blank" rel="noopener noreferrer">${tr('Политика и отзыв согласия','Privacy and withdrawal of consent')}</a></p>
  <div role="status"></div>
  <button class="send">${tr('Отправить','Send')}</button>
  </form>`
@@ -70,7 +72,8 @@ function openFeedback(){
    return
   }
   const attach=kind==='bug'&&check.checked
-  const payload={kind,rating,message,course,level,language:profile.en?'en':'ru',attach,code:attach?code:null}
+  if(!form.elements.consent.checked)return
+  const payload={kind,rating,message,course,level,language:profile.en?'en':'ru',attach,code:attach?code:null,consent:'2026-12-23'}
   const signature=JSON.stringify(payload)
   form.inert=true
   status.textContent=tr('Отправляем…','Sending…')

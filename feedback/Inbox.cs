@@ -31,6 +31,8 @@ sealed class Inbox
               UPDATE review_sequence SET last_id=max(last_id,NEW.id);
             END;
             """).ExecuteNonQuery();
+        if(Convert.ToInt32(Command(c,"SELECT count(*) FROM pragma_table_info('reviews') WHERE name='consent'").ExecuteScalar())==0)
+            Command(c,"ALTER TABLE reviews ADD COLUMN consent TEXT").ExecuteNonQuery();
     }
     SqliteConnection Open() {
         var c=new SqliteConnection(connection);
@@ -46,10 +48,10 @@ sealed class Inbox
     public void Insert(string site, Entry e) {
         using var c=Open();
         Command(c,"""
-            INSERT INTO reviews(id,site,nonce,kind,rating,message,course,level,language,code)
-            VALUES((SELECT last_id+1 FROM review_sequence),$p0,$p1,$p2,$p3,$p4,$p5,$p6,$p7,$p8)
+            INSERT INTO reviews(id,site,nonce,kind,rating,message,course,level,language,code,consent)
+            VALUES((SELECT last_id+1 FROM review_sequence),$p0,$p1,$p2,$p3,$p4,$p5,$p6,$p7,$p8,$p9)
             ON CONFLICT(site,nonce) DO NOTHING
-            """,site,e.Id.ToString(),e.Kind,e.Rating,e.Message?.Trim(),e.Course,e.Level,e.Language,e.Code).ExecuteNonQuery();
+            """,site,e.Id.ToString(),e.Kind,e.Rating,e.Message?.Trim(),e.Course,e.Level,e.Language,e.Code,e.Consent).ExecuteNonQuery();
     }
     public bool Update(int id,string status) {
         using var c=Open();
@@ -87,42 +89,25 @@ sealed class Inbox
         return new { stats,rows, sites=Rows(Command(c,"SELECT DISTINCT site FROM reviews ORDER BY site")),
             pending=Command(c,"SELECT count(*) FROM reviews WHERE notified=0").ExecuteScalar(),configured=File.Exists(BotFile) };
     }
-    public record Notification(long Id,string Text,int? NextOffset);
+    public record Notification(long Id,string Text);
     public Notification? Next() {
         using var c=Open();
-        using var r=Command(c,"""
-            SELECT id,site,kind,rating,course,level,message,coalesce(sent_chars,0)
-            FROM reviews LEFT JOIN telegram_progress ON review_id=id
-            WHERE notified=0 ORDER BY id LIMIT 1
-            """).ExecuteReader();
+        using var r=Command(c,"SELECT id,kind FROM reviews WHERE notified=0 ORDER BY id LIMIT 1").ExecuteReader();
         if (!r.Read()) return null;
-        var kind=r.GetString(2) switch { "idea"=>"Идея","bug"=>"Ошибка",_=>"Отзыв" };
-        var body=$"{r[1]} | {kind} #{r[0]}";
-        if (!r.IsDBNull(4)) body+=$"\nКурс {r[4]}";
-        if (!r.IsDBNull(5)) body+=$", уровень {r[5]}";
-        if (!r.IsDBNull(3)) body+=$"\nОценка {r[3]}/5";
-        var id=r.GetInt64(0);
-        var message=r.IsDBNull(6)?"":r.GetString(6);
-        var offset=r.GetInt32(7);
-        if (message.Length==0) return new(id,body,null);
-        var header=offset==0 ? body+"\n\n" : $"{r[1]} | {kind} #{id} (продолжение)\n\n";
-        // The deployed Worker accepts 500 UTF-16 units, including the header.
-        var end=Math.Min(message.Length,offset+500-header.Length);
-        if(end<message.Length) {
-            var split=message.LastIndexOfAny([' ','\n','\t'],end-1,Math.Min(80,end-offset));
-            if(split>=offset) end=split+1;
-            if(char.IsHighSurrogate(message[end-1])) end--;
-        }
-        return new(id,header+message[offset..end],end<message.Length?end:null);
+        var kind=r.GetString(1) switch { "idea"=>"Идея","bug"=>"Ошибка",_=>"Отзыв" };
+        return new(r.GetInt64(0),$"{kind} #{r[0]}");
     }
     public void Sent(Notification item) {
         using var c=Open();
-        if(item.NextOffset is int offset) {
-            Command(c,"INSERT OR REPLACE INTO telegram_progress SELECT id,$p1 FROM reviews WHERE id=$p0",item.Id,offset).ExecuteNonQuery();
-            return;
-        }
+        Command(c,"UPDATE reviews SET notified=1 WHERE id=$p0",item.Id).ExecuteNonQuery();
+    }
+    public void PurgeExpired() {
+        using var c=Open();
         using var tx=c.BeginTransaction();
-        using var cmd=Command(c,"UPDATE reviews SET notified=1 WHERE id=$p0; DELETE FROM telegram_progress WHERE review_id=$p0",item.Id);
+        using var cmd=Command(c,"""
+            DELETE FROM reviews WHERE datetime(created,'+12 months','floor') <= datetime('now','+1 hour');
+            DELETE FROM telegram_progress WHERE NOT EXISTS (SELECT 1 FROM reviews WHERE id=review_id);
+            """);
         cmd.Transaction=tx;
         cmd.ExecuteNonQuery();
         tx.Commit();

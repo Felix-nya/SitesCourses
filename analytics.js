@@ -77,6 +77,8 @@ function createMetrics(win){
   bar.id='metricsChoice'
   doc.querySelector('header').after(bar)
   const info=node(bar,'div'),caption=node(info,'b'),text=node(info,'p')
+  const privacy=node(info,'a')
+  privacy.target='_blank';privacy.rel='noopener noreferrer'
   const more=node(info,'details'),summary=node(more,'summary'),detail=node(more,'p')
   const link=node(more,'a')
   link.href='https://yandex.ru/legal/confidential/'
@@ -89,6 +91,8 @@ function createMetrics(win){
   function render(){
    const t=(ru,en)=>doc.documentElement.lang==='en'?en:ru
    bar.hidden=!!choice&&!editing
+   privacy.href='/privacy.html'+t('','#en')
+   privacy.textContent=t('Политика конфиденциальности','Privacy policy')
    caption.textContent=t('Поможешь улучшить уроки?','Help improve the lessons?')
    text.textContent=t('С твоего согласия Яндекс Метрика использует cookie, чтобы показать, какие уроки проходят и где нужны подсказки. Все курсы доступны и без аналитики.','With your permission, Yandex Metrica uses cookies to show which lessons people finish and where they need hints. All courses work without analytics.')
    summary.textContent=t('Какие данные собираются','What data is collected')

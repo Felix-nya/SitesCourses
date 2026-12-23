@@ -33,16 +33,17 @@ with tempfile.TemporaryDirectory() as tmp:
             time.sleep(.1)
         token=key.read_text()
         path="/api/feedback"
-        review=dict(id=str(uuid.uuid4()),kind="bug",course="linq",level=14,language="ru",
+        review=dict(consent="2026-12-23",id=str(uuid.uuid4()),kind="bug",course="linq",level=14,language="ru",
                     code="foo()",message="<script>alert(1)</script>",attach=True)
         request("/admin/list",404)
         request("/admin/list",401,admin=True)
         request(path,403,review,origin="https://invalid.example")
+        request(path,400,dict(review,consent=None))
         request(path,400,dict(review,attach=False))
         request(path,400,dict(review,level=44))
         request(path,204,review)
         request(path,204,review)
-        request(path,204,dict(id=str(uuid.uuid4()),kind="review",rating=5,language="en"))
+        request(path,204,dict(id=str(uuid.uuid4()),kind="review",consent="2026-12-23",rating=5,language="en"))
         def read(query):
             return json.loads(request("/admin/list?"+query,200,key=token,admin=True))
         assert read("")["stats"]["total"]==2
@@ -61,7 +62,7 @@ with tempfile.TemporaryDirectory() as tmp:
         assert remaining["pending"]==1 and remaining["rows"][0]["id"]==1
         request("/admin/1",204,key=token,admin=True,method="DELETE")
         assert read("")["pending"]==0 and not read("")["rows"]
-        for _ in range(3):request(path,204,review)
+        for _ in range(2):request(path,204,review)
         assert [row["id"] for row in read("")["rows"]]==[3]
         request(path,429,review)
         print("Feedback integration OK")

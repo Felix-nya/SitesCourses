@@ -9,7 +9,11 @@ for(const domain of ['','https://example.org','https://zilesharp.ru']){
  const production=domain==='https://zilesharp.ru'
  const verification='yandex_ec7433dde268d8e1.html'
  const google='google949475eaf2679a4f.html'
- assert.equal(pages.size,production?14:domain?12:11)
+ assert.equal(pages.size,production?16:domain?14:13)
+ for(const doc of ['privacy.html','terms.html']){
+  assert.ok(pages.get(doc).includes('id="en"') && pages.get(doc).includes('id="ru"'))
+  assert.doesNotMatch(pages.get(doc),/<script/)
+ }
  assert.equal(pages.has(google),production)
  if(production)assert.equal(pages.get(google).trim(),'google-site-verification: '+google)
  assert.equal(pages.has(verification),production)
@@ -47,6 +51,7 @@ for(const domain of ['','https://example.org','https://zilesharp.ru']){
   }
   for(const [,value] of html.matchAll(/(?:href|src)="([^"]+)"/g)){
    const address=new URL(value,url)
+   if(value==='mailto:oleg.shardin2017@yandex.ru')continue
    assert.equal(address.origin,origin)
    const file=address.pathname.slice(1)+(address.pathname.endsWith('/')?'index.html':'')
    assert.ok(pages.has(file),url+' links to missing '+file)

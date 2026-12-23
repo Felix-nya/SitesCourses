@@ -12,6 +12,7 @@ subprocess.run(["node", "build.js", *sys.argv[1:]], cwd=root, check=True)
 dist = root / "dist"
 archive = root / "ZileSharp.zip"
 names = ["index.html", "style.css", "favicon.svg", "zilesharp.js", "404.html", "robots.txt"]
+names.extend(["privacy.html","terms.html"])
 names.extend(f"{slug}/index.html" for slug in ("linq", "types", "signals", "reflection", "async"))
 if (dist / "sitemap.xml").exists():
     names.append("sitemap.xml")

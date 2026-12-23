@@ -26,6 +26,7 @@ function build(origin='',write=true){
  add('zilesharp.js',js)
  add('style.css',css)
  add('favicon.svg',read('favicon.svg'))
+ for(const name of ['privacy.html','terms.html'])add(name,read(name))
  const verification=['yandex_ec7433dde268d8e1.html','google949475eaf2679a4f.html']
  if(origin==='https://zilesharp.ru')for(const name of verification)add(name,read(name))
  const ids=Object.keys(catalog)
@@ -58,6 +59,8 @@ function build(origin='',write=true){
    .replace('href="style.css"','href="'+prefix+'style.css?v='+stamp+'"')
    .replace('href="favicon.svg"','href="'+prefix+'favicon.svg"')
    .replace('href="#home"','href="'+(prefix||'./')+'"')
+   .replaceAll('href="privacy.html"','href="'+prefix+'privacy.html"')
+   .replaceAll('href="terms.html"','href="'+prefix+'terms.html"')
    .replace('<main id="home"',()=>fallback+'\n<main id="home"')
    .replace(/(?:<script src="[\w-]+\.js"><\/script>\s*)+/g,'<script src="'+prefix+'zilesharp.js?v='+stamp+'"></script>')
   assert.equal(page.match(/<script src=/g).length,1)

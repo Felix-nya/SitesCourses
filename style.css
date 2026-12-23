@@ -440,3 +440,10 @@ dialog::backdrop{background:#241c40a8}
 #mailbox [role=status]{font-weight:bold}
 @media(max-width:750px){#writeUs b{display:none}#writeUs{padding:6px}}
 @media(max-width:460px){#mailbox{padding:16px}.mailHead h2{font-size:18px}.mailHead canvas{width:44px}.mailKinds span{font-size:14px}}
+
+#siteFooter{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:12px 24px;padding:22px 4%;margin-top:24px;border-top:2px solid #28283e;background:#fffcf5;font-size:14px}
+#siteFooter b{font:900 19px Consolas,monospace}
+#siteFooter a,#mailbox a{color:#52358d;text-underline-offset:3px}
+#mailbox .mailConsent{display:flex;gap:9px;align-items:flex-start;font-size:14px;line-height:1.45;cursor:pointer}
+#mailbox .mailConsent input{flex:none;width:18px;height:18px;accent-color:#494069}
+@media(max-width:640px){#siteFooter{flex-direction:column;text-align:center}}

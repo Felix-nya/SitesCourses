@@ -199,6 +199,11 @@ function renderData(){
 
 function render(){
  renderFeedbackButton()
+ for(const [doc,label] of [['privacy',tr('Политика конфиденциальности','Privacy policy')],['terms',tr('Пользовательское соглашение','Terms of use')]]){
+  const link=$('#legal-'+doc)
+  link.textContent=label
+  link.href=rootURL+doc+'.html'+tr('','#en')
+ }
  document.body.classList.toggle('prologue',!!id&&state.index<0)
  document.documentElement.lang=profile.en?'en':'ru'
  renderPage()
