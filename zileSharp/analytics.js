@@ -73,10 +73,23 @@ function createMetrics(win){
   const node=(parent,tag)=>{
    const el=doc.createElement(tag);parent.append(el);return el
   }
-  const bar=doc.createElement('aside')
+  const bar=doc.createElement('dialog')
   bar.id='metricsChoice'
+  bar.setAttribute('aria-labelledby','metricsTitle')
+  bar.setAttribute('aria-describedby','metricsIntro')
   doc.querySelector('header').after(bar)
   const info=node(bar,'div'),caption=node(info,'b'),text=node(info,'p')
+  caption.id='metricsTitle'
+  text.id='metricsIntro'
+  caption.tabIndex=-1
+  caption.autofocus=true
+  if(typeof Pixel!=='undefined'){
+   const cat=doc.createElement('canvas')
+   cat.width=24;cat.height=19
+   cat.setAttribute('aria-hidden','true')
+   Pixel.avatar(cat,'happy')
+   info.prepend(cat)
+  }
   const privacy=node(info,'a')
   privacy.target='_blank';privacy.rel='noopener noreferrer'
   const more=node(info,'details'),summary=node(more,'summary'),detail=node(more,'p')
@@ -84,6 +97,9 @@ function createMetrics(win){
   link.href='https://yandex.ru/legal/confidential/'
   link.target='_blank';link.rel='noopener noreferrer'
   const controls=node(bar,'div'),decline=node(controls,'button'),accept=node(controls,'button')
+  const close=node(bar,'button')
+  close.textContent='×'
+  close.className='metricsClose'
   const settings=node(doc.body,'button')
   settings.id='metricsSettings'
   settings.setAttribute('aria-controls',bar.id)
@@ -93,7 +109,8 @@ function createMetrics(win){
    bar.hidden=!!choice&&!editing
    privacy.href='/privacy.html'+t('','#en')
    privacy.textContent=t('Политика конфиденциальности','Privacy policy')
-   caption.textContent=t('Поможешь улучшить уроки?','Help improve the lessons?')
+   caption.textContent=t('Разрешить аналитику?','Allow analytics?')
+   close.setAttribute('aria-label',choice?t('Закрыть','Close'):t('Закрыть без аналитики','Close without analytics'))
    text.textContent=t('С твоего согласия Яндекс Метрика использует cookie, чтобы показать, какие уроки проходят и где нужны подсказки. Все курсы доступны и без аналитики.','With your permission, Yandex Metrica uses cookies to show which lessons people finish and where they need hints. All courses work without analytics.')
    summary.textContent=t('Какие данные собираются','What data is collected')
    detail.textContent=t('Яндекс получает технические данные браузера и устройства, IP-адрес, посещённые страницы и события обучения. В события входят язык, курс, номер уровня и действие. Мы не передаём в них никнейм, код и текст ошибок. Вебвизор выключен. Выбор сохраняется в этом браузере. Изменить его можно внизу страницы.','Yandex receives browser and device information, IP address, page views and learning events. Events include language, course, level number and action. They exclude your nickname, code and error messages. Session Replay is off. Your choice is saved in this browser. You can change it at the bottom of the page.')
@@ -102,13 +119,17 @@ function createMetrics(win){
    accept.textContent=t('Разрешить','Allow')
    settings.textContent=t('Аналитика','Analytics')+' — '+(choice==='yes'?t('разрешена','allowed'):choice==='no'?t('отключена','off'):t('настроить','settings'))
    settings.setAttribute('aria-expanded',String(!bar.hidden))
+   if(bar.hidden&&bar.open)bar.close()
+   if(!bar.hidden&&!bar.open)bar.showModal()
   }
-  settings.onclick=()=>{editing=true;render();bar.scrollIntoView({block:'start'});summary.focus({preventScroll:true})}
+  settings.onclick=()=>{editing=true;render()}
   function select(value){
    editing=false;more.open=false;choose(value);render()
   }
   decline.onclick=()=>select('no')
   accept.onclick=()=>select('yes')
+  close.onclick=()=>select(choice||'no')
+  bar.oncancel=e=>{e.preventDefault();close.onclick()}
   function sync(){
    const next=read()
    if(next!==choice){editing=false;choose(next,false);render()}

@@ -2,7 +2,7 @@ const assert=require('node:assert/strict')
 const create=require('./analytics')
 function fixture(choice,origin='https://zilesharp.ru'){
  const scripts=[],calls=[],events={}
- const el=()=>({children:[],append(x){this.children.push(x)},after(x){this.next=x},remove(){this.removed=true},setAttribute(){},focus(){},scrollIntoView(){}})
+ const el=()=>({children:[],append(x){this.children.push(x)},after(x){this.next=x},remove(){this.removed=true},setAttribute(){},showModal(){this.open=true},close(){this.open=false}})
  const header=el(),body=el()
  const w={document:{head:{append:s=>scripts.push(s)},createElement:el,body,documentElement:{lang:'ru'},querySelector:()=>header,referrer:'https://example.org/private?token=hidden'},
   location:{origin,pathname:'/linq/',href:origin+'/linq/?secret=hidden#review'},
@@ -19,6 +19,12 @@ function fixture(choice,origin='https://zilesharp.ru'){
  return {scripts,calls,w,events,metrics,load,body,bar:header.next,choice:()=>choice}
 }
 const f=fixture()
+const dismissed=fixture()
+assert.equal(dismissed.bar.open,true)
+dismissed.bar.oncancel({preventDefault(){}})
+assert.equal(dismissed.bar.open,false)
+assert.equal(dismissed.choice(),'no')
+assert.equal(dismissed.scripts.length,0)
 const [no,yes]=f.bar.children[1].children
 assert.equal(f.bar.hidden,false)
 f.metrics.goal('level_error','linq',1)

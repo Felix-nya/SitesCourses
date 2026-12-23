@@ -28,7 +28,7 @@ function openFeedback(){
  <textarea id="mailText" rows="4" maxlength="2000" class="ym-disable-keys"></textarea>
  <div class="attach" hidden><label><input type="checkbox"> ${tr('Приложить код из редактора','Attach code from editor')}</label><pre hidden></pre></div>
  <p>${tr('Не указывай личные данные, пароли и ключи. В Telegram через Cloudflare уходит только номер и категория.','Leave out personal data, passwords and keys. Only the ticket number and category go to Telegram via Cloudflare.')}</p>
- <label class="mailConsent"><input type="checkbox" required name="consent"><span>${tr('Даю Шардину Олегу Геннадьевичу согласие на обработку отзыва, данных урока и выбранного вложения для разбора обращения и улучшения курсов на срок до 12 месяцев.','I consent to Oleg Shardin processing my feedback, lesson details and any selected attachment to review my report and improve courses for up to 12 months.')}</span></label>
+ <label class="mailConsent"><input type="checkbox" required name="consent"><span>${tr('Даю владельцу сайта ZileSharp согласие на обработку отзыва, данных урока и выбранного вложения для разбора обращения и улучшения курсов на срок до 12 месяцев.','I consent to the owner of ZileSharp processing my feedback, lesson details and any selected attachment to review my report and improve courses for up to 12 months.')}</span></label>
  <p><a href="${rootURL}privacy.html${tr('','#en')}" target="_blank" rel="noopener noreferrer">${tr('Политика и отзыв согласия','Privacy and withdrawal of consent')}</a></p>
  <div role="status"></div>
  <button class="send">${tr('Отправить','Send')}</button>

@@ -390,16 +390,21 @@ dialog::backdrop{background:#241c40a8}
 .resultCheck p{line-height:1.55;margin:10px 0}
 .resultCheck pre{font:14px/1.5 Consolas,monospace;overflow:auto;background:#29283e;color:#f8f6ff;padding:12px;border-radius:7px;tab-size:4}
 
-#metricsChoice{width:min(1180px,94%);margin:18px auto;padding:16px 20px;display:flex;align-items:center;gap:16px;background:#fffcf5;border:2px solid #28283e;border-radius:12px;box-shadow:0 3px #28283e;line-height:1.45;font-size:15px}
-#metricsChoice>div:first-child{flex:1}
-#metricsChoice b{font-size:17px}
-#metricsChoice p{margin:4px 0}
+#metricsChoice{width:min(92vw,460px);max-height:90dvh;overflow:auto;overscroll-behavior:contain;margin:auto;padding:26px;line-height:1.5;font-size:15px;background:#fffcf5}
+#metricsChoice::backdrop{background:#211b3c99;backdrop-filter:blur(3px)}
+#metricsChoice canvas{width:64px;display:block;image-rendering:pixelated;margin-bottom:12px}
+#metricsChoice b{display:block;font-size:23px;line-height:1.2;outline:none}
+#metricsChoice p{margin:12px 0}
 #metricsChoice details{padding:0;margin:6px 0 0;border:none;box-shadow:none;background:none}
 #metricsChoice summary,#metricsChoice a{font:600 14px 'Segoe UI',sans-serif;color:#553892}
-#metricsChoice>div+div{display:flex;gap:10px;flex-wrap:wrap}
-#metricsChoice button{flex:1;background:#ede6ff;min-width:110px}
+#metricsChoice>div+div{display:flex;gap:12px;margin-top:22px;flex-wrap:wrap}
+#metricsChoice div button{flex:1;background:#ede6ff;min-width:110px;padding:12px 4px}
+#metricsChoice div button:last-child{background:#99e3be}
+#metricsChoice .metricsClose{position:absolute;top:15px;right:15px;font-size:22px;line-height:1;padding:6px 10px}
+#metricsChoice button:hover{filter:brightness(.95)}
+@media(max-width:480px){#metricsChoice{padding:18px}#metricsChoice b{font-size:20px}#metricsChoice>div+div{gap:8px}}
 #metricsSettings{display:block;margin:10px auto 28px;background:transparent;color:#594579;font:600 14px 'Segoe UI',sans-serif;text-decoration:underline;border:0;box-shadow:none}
-@media(max-width:800px){#metricsChoice{flex-direction:column;align-items:stretch;gap:12px;padding:14px;font-size:14px}#metricsChoice button{padding:9px 5px;font-size:14px}}
+
 
 #player h1 span{display:block;color:#624297;font:700 15px/1.35 'Segoe UI',sans-serif;letter-spacing:0;margin-bottom:4px}
 #courseGuide{width:min(1180px,94%);margin:32px auto;display:grid;grid-template-columns:minmax(0,1.22fr) minmax(0,1fr);align-items:start;gap:24px;line-height:1.55}

@@ -199,6 +199,7 @@ function renderData(){
 
 function render(){
  renderFeedbackButton()
+ $('#ownerContact').textContent=tr('Написать владельцу','Contact the owner')
  for(const [doc,label] of [['privacy',tr('Политика конфиденциальности','Privacy policy')],['terms',tr('Пользовательское соглашение','Terms of use')]]){
   const link=$('#legal-'+doc)
   link.textContent=label
