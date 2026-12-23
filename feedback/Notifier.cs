@@ -1,11 +1,16 @@
 using System.Text.Json;
 using System.Text.RegularExpressions;
 using System.Net.Sockets;
+using System.Security.Cryptography;
+using System.Text;
 
 sealed class Notifier(Inbox db,ILogger<Notifier> log):BackgroundService
 {
     protected override async Task ExecuteAsync(CancellationToken ct)
     {
+        using var worker=new HttpClient(new SocketsHttpHandler { AllowAutoRedirect=false, UseProxy=false })
+            { Timeout=TimeSpan.FromSeconds(20) };
+        var route=Path.ChangeExtension(db.BotFile,"worker");
         // Optional loopback SSH forward. TLS still authenticates api.telegram.org.
         using var client=new HttpClient(new SocketsHttpHandler {
             AllowAutoRedirect=false, UseProxy=false,
@@ -32,8 +37,10 @@ sealed class Notifier(Inbox db,ILogger<Notifier> log):BackgroundService
                 var token=settings.RootElement.GetProperty("token").GetString()!;
                 if(!Regex.IsMatch(token,@"\A[0-9]+:[a-zA-Z0-9_-]+\z")) throw new FormatException();
                 var chat_id=settings.RootElement.GetProperty("chat_id").GetInt64();
-                using var result=await client.PostAsJsonAsync($"https://api.telegram.org/bot{token}/sendMessage",
-                    new {chat_id,text=item.Text,link_preview_options=new {is_disabled=true}},ct);
+                using var result=File.Exists(route)
+                    ? await ViaWorker(worker,(await File.ReadAllTextAsync(route,ct)).Trim(),token,chat_id,item.Text,ct)
+                    : await client.PostAsJsonAsync($"https://api.telegram.org/bot{token}/sendMessage",
+                        new {chat_id,text=item.Text,link_preview_options=new {is_disabled=true}},ct);
                 result.EnsureSuccessStatusCode();
                 using var body=JsonDocument.Parse(await result.Content.ReadAsStringAsync(ct));
                 if (!body.RootElement.GetProperty("ok").GetBoolean()) throw new InvalidOperationException();
@@ -47,5 +54,18 @@ sealed class Notifier(Inbox db,ILogger<Notifier> log):BackgroundService
                 retry=Math.Min(600,retry*2);
             }
         }
+    }
+
+    static async Task<HttpResponseMessage> ViaWorker(HttpClient client,string host,string token,long chat_id,string text,CancellationToken ct)
+    {
+        if(!Regex.IsMatch(host,@"\A[a-z0-9-]+\.[a-z0-9-]+\.workers\.dev\z")) throw new FormatException();
+        var raw=JsonSerializer.Serialize(new {chat_id,text});
+        var stamp=DateTimeOffset.UtcNow.ToUnixTimeSeconds().ToString(System.Globalization.CultureInfo.InvariantCulture);
+        var mac=HMACSHA256.HashData(Encoding.UTF8.GetBytes(token),Encoding.UTF8.GetBytes($"zilecode-v1\n{stamp}\n{raw}"));
+        using var req=new HttpRequestMessage(HttpMethod.Post,$"https://{host}/notify");
+        req.Content=new StringContent(raw,Encoding.UTF8,"application/json");
+        req.Headers.Add("X-Time",stamp);
+        req.Headers.Add("X-Signature",Convert.ToHexString(mac));
+        return await client.SendAsync(req,ct);
     }
 }

@@ -6,7 +6,7 @@ from urllib.error import HTTPError
 
 http = build_opener(ProxyHandler({}))
 def request(path, status, data=None, key="", admin=False, method=None, origin="http://127.0.0.1:8745"):
-    port=9147 if admin else 5187
+    port=19147 if admin else 5187
     req=Request(f"http://127.0.0.1:{port}"+path, None if data is None else json.dumps(data).encode(),
                 {"Origin": origin,"Content-Type":"application/json","Authorization":"Bearer "+key},method=method)
     try:
@@ -19,7 +19,7 @@ def request(path, status, data=None, key="", admin=False, method=None, origin="h
 
 with tempfile.TemporaryDirectory() as tmp:
     p=subprocess.Popen(["dotnet","feedback/bin/Debug/net10.0/Feedback.dll"],
-                       env=dict(os.environ,FEEDBACK_DATA=tmp,DOTNET_ENVIRONMENT="Development"))
+                       env=dict(os.environ,FEEDBACK_TEST="1",FEEDBACK_DATA=tmp,DOTNET_ENVIRONMENT="Development"))
     try:
         key=Path(tmp)/"admin.key"
         for _ in range(80):

@@ -9,11 +9,12 @@ var builder = WebApplication.CreateBuilder(args);
 builder.Logging.ClearProviders();
 builder.Logging.AddSimpleConsole();
 builder.Logging.SetMinimumLevel(LogLevel.Warning);
+var adminPort = builder.Environment.IsDevelopment() && Environment.GetEnvironmentVariable("FEEDBACK_TEST")=="1" ? 19147 : 9147;
 builder.WebHost.ConfigureKestrel(k => {
     k.AddServerHeader = false;
     k.Limits.MaxRequestBodySize = 98304;
     k.Listen(IPAddress.Loopback, 5187);
-    k.Listen(IPAddress.Loopback, 9147);
+    k.Listen(IPAddress.Loopback, adminPort);
 });
 var dir = Environment.GetEnvironmentVariable("FEEDBACK_DATA") ??
     Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), ".local/share/zilecode");
@@ -49,7 +50,7 @@ app.Use(async (ctx,next) => {
         using var lease = limits.AttemptAcquire(IPAddress.TryParse(last,out var ip) ? ip.ToString() : "local");
         if (!lease.IsAcquired) { ctx.Response.StatusCode=429; return; }
     } else {
-        if (r.Host.Value!="127.0.0.1:9147" || r.Path=="/api/feedback") { ctx.Response.StatusCode=404; return; }
+        if (r.Host.Value!=$"127.0.0.1:{adminPort}" || r.Path=="/api/feedback") { ctx.Response.StatusCode=404; return; }
         if (r.Path.StartsWithSegments("/admin") && !CryptographicOperations.FixedTimeEquals(secret,
             Encoding.UTF8.GetBytes(r.Headers.Authorization.ToString()))) { ctx.Response.StatusCode=401; return; }
     }
