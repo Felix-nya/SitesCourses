@@ -21,7 +21,7 @@ h1{font:900 clamp(28px,4vw,44px) Consolas,monospace;letter-spacing:-2px;margin:0
 
 
 
-main>section{display:grid;grid-template-columns:minmax(0,1.22fr) minmax(0,1fr);gap:24px;align-items:start}
+#player>section{display:grid;grid-template-columns:minmax(0,1.22fr) minmax(0,1fr);gap:24px;align-items:start}
 article{overflow:hidden}
 
 .bar{padding:16px 20px}
@@ -57,7 +57,7 @@ summary{cursor:pointer;font-weight:bold}
 #guide{margin-top:14px;white-space:pre-line}
 
 
-@media(max-width:900px){main>section{grid-template-columns:minmax(0,1fr)}
+@media(max-width:900px){#player>section{grid-template-columns:minmax(0,1fr)}
 main{max-width:680px}
 
 .line{margin:20px 0 15px}
