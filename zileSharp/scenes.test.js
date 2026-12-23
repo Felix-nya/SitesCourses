@@ -17,7 +17,7 @@ function harness(files,exportName){
   matchMedia:()=>({matches:false}),requestAnimationFrame:f=>tick=f,tone:()=>{},
   Advanced:require('./advanced'),typeCampaign:types,quests:course.quests,env:null
  })
- for(const file of ['pixel',...files])vm.runInContext(fs.readFileSync(file+'.js','utf8'),context,{filename:file+'.js'})
+ for(const file of ['pixel',...files])vm.runInContext(fs.readFileSync(require('node:path').join(__dirname,file+'.js'),'utf8'),context,{filename:file+'.js'})
  const api=vm.runInContext(exportName,context)
  function timeline(){
   const initial=draws

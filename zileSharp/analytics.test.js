@@ -70,7 +70,7 @@ assert.equal(sync.calls.at(-1)[1],'destruct')
 console.log('Opt-in, decline, revocation, storage sync, blocked tag, event allowlist and 7 goals passed')
 
 {
- const source=require('node:fs').readFileSync('app.js','utf8')
+ const source=require('node:fs').readFileSync(require('node:path').join(__dirname,'app.js'),'utf8')
  const extract=(start,end)=>source.slice(source.indexOf(start),source.indexOf(end,source.indexOf(start)))
  const goals=[]
  const ctx={id:'types',state:{index:0,attempts:0,done:[false,false]},review:false,profile:{en:false},metrics:{goal:(...args)=>goals.push(args[0])},

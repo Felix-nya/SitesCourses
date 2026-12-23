@@ -1,6 +1,6 @@
-/dist/
-/ZileSharp.zip
-/preview-site/
+dist/
+/zileSharp/ZileSharp.zip
+preview-site/
 *.local
 .env
 .env.*

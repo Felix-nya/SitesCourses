@@ -7,7 +7,7 @@
     dotnet build feedback
     python ops/test-feedback.py
     dotnet publish feedback -c Release -r linux-x64 --self-contained true -o artifacts.local/linux
-    python release.py https://zilesharp.ru
+    python zileSharp/release.py https://zilesharp.ru
 
 Тест использует временную базу и порты 5187 и 19147. Для проверки интерфейса в режиме Development используйте http://127.0.0.1:8745 и проксируйте путь /api/feedback на 5187.
 
@@ -18,7 +18,7 @@
     systemctl --user daemon-reload
     systemctl --user enable --now zilecode.service
 
-Под администратором включите sudo loginctl enable-linger deploy. Добавьте reverse_proxy по образцу Caddyfile.example, проверьте конфигурацию и перезагрузите Caddy. Публикуйте только dist. Перед публикацией пустой POST с правильными Origin и Content-Type application/json и телом {} должен вернуть 400 без записи в базу. При обновлении сервиса повторите публикацию .NET и перезапустите службу. Обновляйте самодостаточную сборку при выходе исправлений .NET.
+Под администратором включите sudo loginctl enable-linger deploy. Добавьте reverse_proxy по образцу zileSharp/Caddyfile.example, проверьте конфигурацию и перезагрузите Caddy. Публикуйте только содержимое zileSharp/dist/. Перед публикацией пустой POST с правильными Origin и Content-Type application/json и телом {} должен вернуть 400 без записи в базу. При обновлении сервиса повторите публикацию .NET и перезапустите службу. Обновляйте самодостаточную сборку при выходе исправлений .NET.
 
 Закрытый каталог ~/.local/share/zilecode содержит feedback.db, ключ admin.key и при подключении бота telegram.json. Не публикуйте его. Для резервного копирования работающей базы используйте SQLite backup API. При запуске и раз в час служба удаляет записи, у которых до конца 12 месяцев хранения осталось не более часа. При восстановлении резервной копии проверьте, что срок хранения соблюдён. Копии в почте и Telegram требуют отдельного удаления.
 
