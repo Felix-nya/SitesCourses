@@ -27,7 +27,7 @@ function openFeedback(){
  <label for="mailText"></label>
  <textarea id="mailText" rows="4" maxlength="2000" class="ym-disable-keys"></textarea>
  <div class="attach" hidden><label><input type="checkbox"> ${tr('Приложить код из редактора','Attach code from editor')}</label><pre hidden></pre></div>
- <p>${tr('Отзыв увидит команда ZileSharp. Не указывай личные данные, пароли и ключи.','Only the ZileSharp team will see your feedback. Leave out personal data, passwords and keys.')}</p>
+ <p>${tr('Текст отзыва придёт команде ZileSharp в Telegram через Cloudflare. Приложенный код останется в админке. Не указывай личные данные, пароли и ключи.','Your message goes to the ZileSharp team on Telegram via Cloudflare. Attached code stays in the admin panel. Leave out personal data, passwords and keys.')}</p>
  <div role="status"></div>
  <button class="send">${tr('Отправить','Send')}</button>
  </form>`

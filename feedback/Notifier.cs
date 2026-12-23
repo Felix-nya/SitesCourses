@@ -44,7 +44,7 @@ sealed class Notifier(Inbox db,ILogger<Notifier> log):BackgroundService
                 result.EnsureSuccessStatusCode();
                 using var body=JsonDocument.Parse(await result.Content.ReadAsStringAsync(ct));
                 if (!body.RootElement.GetProperty("ok").GetBoolean()) throw new InvalidOperationException();
-                db.Sent(item.Id);
+                db.Sent(item);
                 retry=10;
                 delay=3;
             } catch(Exception) when(!ct.IsCancellationRequested) {

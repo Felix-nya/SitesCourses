@@ -18,6 +18,9 @@ sealed class Inbox
               notified INTEGER DEFAULT 0, UNIQUE(site,nonce)
             );
             CREATE INDEX IF NOT EXISTS pending ON reviews(notified,id);
+            CREATE TABLE IF NOT EXISTS telegram_progress (
+              review_id INTEGER PRIMARY KEY, sent_chars INTEGER NOT NULL
+            );
             """).ExecuteNonQuery();
     }
     SqliteConnection Open() {
@@ -62,19 +65,44 @@ sealed class Inbox
         return new { stats,rows, sites=Rows(Command(c,"SELECT DISTINCT site FROM reviews ORDER BY site")),
             pending=Command(c,"SELECT count(*) FROM reviews WHERE notified=0").ExecuteScalar(),configured=File.Exists(BotFile) };
     }
-    public (long Id,string Text)? Next() {
+    public record Notification(long Id,string Text,int? NextOffset);
+    public Notification? Next() {
         using var c=Open();
-        using var r=Command(c,"SELECT id,site,kind,rating,course,level FROM reviews WHERE notified=0 ORDER BY id LIMIT 1").ExecuteReader();
+        using var r=Command(c,"""
+            SELECT id,site,kind,rating,course,level,message,coalesce(sent_chars,0)
+            FROM reviews LEFT JOIN telegram_progress ON review_id=id
+            WHERE notified=0 ORDER BY id LIMIT 1
+            """).ExecuteReader();
         if (!r.Read()) return null;
         var kind=r.GetString(2) switch { "idea"=>"Идея","bug"=>"Ошибка",_=>"Отзыв" };
         var body=$"{r[1]} | {kind} #{r[0]}";
         if (!r.IsDBNull(4)) body+=$"\nКурс {r[4]}";
         if (!r.IsDBNull(5)) body+=$", уровень {r[5]}";
         if (!r.IsDBNull(3)) body+=$"\nОценка {r[3]}/5";
-        return (r.GetInt64(0),body);
+        var id=r.GetInt64(0);
+        var message=r.IsDBNull(6)?"":r.GetString(6);
+        var offset=r.GetInt32(7);
+        if (message.Length==0) return new(id,body,null);
+        var header=offset==0 ? body+"\n\n" : $"{r[1]} | {kind} #{id} (продолжение)\n\n";
+        // The deployed Worker accepts 500 UTF-16 units, including the header.
+        var end=Math.Min(message.Length,offset+500-header.Length);
+        if(end<message.Length) {
+            var split=message.LastIndexOfAny([' ','\n','\t'],end-1,Math.Min(80,end-offset));
+            if(split>=offset) end=split+1;
+            if(char.IsHighSurrogate(message[end-1])) end--;
+        }
+        return new(id,header+message[offset..end],end<message.Length?end:null);
     }
-    public void Sent(long id) {
+    public void Sent(Notification item) {
         using var c=Open();
-        Command(c,"UPDATE reviews SET notified=1 WHERE id=$p0",id).ExecuteNonQuery();
+        if(item.NextOffset is int offset) {
+            Command(c,"INSERT OR REPLACE INTO telegram_progress VALUES($p0,$p1)",item.Id,offset).ExecuteNonQuery();
+            return;
+        }
+        using var tx=c.BeginTransaction();
+        using var cmd=Command(c,"UPDATE reviews SET notified=1 WHERE id=$p0; DELETE FROM telegram_progress WHERE review_id=$p0",item.Id);
+        cmd.Transaction=tx;
+        cmd.ExecuteNonQuery();
+        tx.Commit();
     }
 }
