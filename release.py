@@ -15,9 +15,9 @@ names = ["index.html", "style.css", "favicon.svg", "zilesharp.js", "404.html", "
 names.extend(f"{slug}/index.html" for slug in ("linq", "types", "signals", "reflection", "async"))
 if (dist / "sitemap.xml").exists():
     names.append("sitemap.xml")
-verification = "yandex_ec7433dde268d8e1.html"
-if (dist / verification).exists():
-    names.append(verification)
+for verification in ("yandex_ec7433dde268d8e1.html", "google949475eaf2679a4f.html"):
+    if (dist / verification).exists():
+        names.append(verification)
 with zipfile.ZipFile(archive, "w", zipfile.ZIP_DEFLATED, compresslevel=9) as package:
     for name in names:
         package.write(dist / name, name)

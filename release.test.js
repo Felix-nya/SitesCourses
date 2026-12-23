@@ -8,7 +8,10 @@ for(const domain of ['','https://example.org','https://zilesharp.ru']){
  const titles=new Set(),descriptions=new Set()
  const production=domain==='https://zilesharp.ru'
  const verification='yandex_ec7433dde268d8e1.html'
- assert.equal(pages.size,production?13:domain?12:11)
+ const google='google949475eaf2679a4f.html'
+ assert.equal(pages.size,production?14:domain?12:11)
+ assert.equal(pages.has(google),production)
+ if(production)assert.equal(pages.get(google).trim(),'google-site-verification: '+google)
  assert.equal(pages.has(verification),production)
  if(production)assert.ok(pages.get(verification).includes('<body>Verification: ec7433dde268d8e1</body>'))
  assert.equal(pages.has('sitemap.xml'),!!domain)
