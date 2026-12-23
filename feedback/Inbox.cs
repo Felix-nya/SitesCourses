@@ -21,6 +21,15 @@ sealed class Inbox
             CREATE TABLE IF NOT EXISTS telegram_progress (
               review_id INTEGER PRIMARY KEY, sent_chars INTEGER NOT NULL
             );
+            -- Keep IDs unique across deletions without rebuilding the existing reviews table.
+            CREATE TABLE IF NOT EXISTS review_sequence (
+              singleton INTEGER PRIMARY KEY CHECK(singleton=1), last_id INTEGER NOT NULL
+            );
+            INSERT OR IGNORE INTO review_sequence VALUES(1,0);
+            UPDATE review_sequence SET last_id=max(last_id,coalesce((SELECT max(id) FROM reviews),0));
+            CREATE TRIGGER IF NOT EXISTS advance_review_id AFTER INSERT ON reviews BEGIN
+              UPDATE review_sequence SET last_id=max(last_id,NEW.id);
+            END;
             """).ExecuteNonQuery();
     }
     SqliteConnection Open() {
@@ -37,13 +46,26 @@ sealed class Inbox
     public void Insert(string site, Entry e) {
         using var c=Open();
         Command(c,"""
-            INSERT INTO reviews(site,nonce,kind,rating,message,course,level,language,code)
-            VALUES($p0,$p1,$p2,$p3,$p4,$p5,$p6,$p7,$p8) ON CONFLICT(site,nonce) DO NOTHING
+            INSERT INTO reviews(id,site,nonce,kind,rating,message,course,level,language,code)
+            VALUES((SELECT last_id+1 FROM review_sequence),$p0,$p1,$p2,$p3,$p4,$p5,$p6,$p7,$p8)
+            ON CONFLICT(site,nonce) DO NOTHING
             """,site,e.Id.ToString(),e.Kind,e.Rating,e.Message?.Trim(),e.Course,e.Level,e.Language,e.Code).ExecuteNonQuery();
     }
     public bool Update(int id,string status) {
         using var c=Open();
         return Command(c,"UPDATE reviews SET status=$p0 WHERE id=$p1",status,id).ExecuteNonQuery()==1;
+    }
+    public bool Delete(int id) {
+        using var c=Open();
+        using var tx=c.BeginTransaction();
+        using var delete=Command(c,"DELETE FROM reviews WHERE id=$p0",id);
+        delete.Transaction=tx;
+        if(delete.ExecuteNonQuery()!=1) return false;
+        using var progress=Command(c,"DELETE FROM telegram_progress WHERE review_id=$p0",id);
+        progress.Transaction=tx;
+        progress.ExecuteNonQuery();
+        tx.Commit();
+        return true;
     }
     static List<Dictionary<string,object?>> Rows(SqliteCommand cmd) {
         using var r=cmd.ExecuteReader();
@@ -96,7 +118,7 @@ sealed class Inbox
     public void Sent(Notification item) {
         using var c=Open();
         if(item.NextOffset is int offset) {
-            Command(c,"INSERT OR REPLACE INTO telegram_progress VALUES($p0,$p1)",item.Id,offset).ExecuteNonQuery();
+            Command(c,"INSERT OR REPLACE INTO telegram_progress SELECT id,$p1 FROM reviews WHERE id=$p0",item.Id,offset).ExecuteNonQuery();
             return;
         }
         using var tx=c.BeginTransaction();

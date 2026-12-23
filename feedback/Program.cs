@@ -75,6 +75,8 @@ app.MapGet("/admin/list", (string? status,string? kind,string? course,string? si
     db.List(status,kind,course,site,q,Math.Clamp(page??0,0,100000)));
 app.MapPut("/admin/{id:int}/{status}", (int id,string status) =>
     status is "new" or "working" or "done" && db.Update(id,status) ? Results.NoContent() : Results.BadRequest());
+app.MapDelete("/admin/{id:int}", (int id) =>
+    db.Delete(id) ? Results.NoContent() : Results.NotFound());
 app.Run();
 
 record Entry(Guid Id,string? Kind,int? Rating,string? Message,string? Course,int? Level,string? Language,bool Attach,string? Code);

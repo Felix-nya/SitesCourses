@@ -51,7 +51,18 @@ with tempfile.TemporaryDirectory() as tmp:
         request("/admin/1/done",204,key=token,admin=True,method="PUT")
         assert read("status=done")["stats"]["total"]==1
         assert read("status=new")["stats"]["average"]==5
+        request("/admin/2",404,key=token,method="DELETE")
+        request("/admin/2",401,admin=True,method="DELETE")
+        assert read("")["stats"]["total"]==2
+        request("/admin/2",204,key=token,admin=True,method="DELETE")
+        request("/admin/2",404,key=token,admin=True,method="DELETE")
+        remaining=read("")
+        assert remaining["stats"]==dict(total=1,average=None,rated=0)
+        assert remaining["pending"]==1 and remaining["rows"][0]["id"]==1
+        request("/admin/1",204,key=token,admin=True,method="DELETE")
+        assert read("")["pending"]==0 and not read("")["rows"]
         for _ in range(3):request(path,204,review)
+        assert [row["id"] for row in read("")["rows"]]==[3]
         request(path,429,review)
         print("Feedback integration OK")
     finally:

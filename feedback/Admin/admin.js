@@ -54,6 +54,20 @@ function card(item){
   details.append(node('summary','Код из редактора'),node('pre',item.code))
   el.append(details)
  }
+ const remove=node('button','Удалить')
+ remove.className='delete'
+ remove.type='button'
+ remove.setAttribute('aria-label','Удалить отзыв №'+item.id)
+ remove.onclick=async()=>{
+  if(!confirm('Удалить отзыв №'+item.id+' с '+item.site+'?\n\nОтзыв и вложение исчезнут из базы без возможности отмены. Отправленные сообщения останутся в Telegram.'))return
+  remove.disabled=select.disabled=true
+  try{
+   await request(item.id,'DELETE')
+   el.remove()
+   await load()
+  }catch(e){showError(e);remove.disabled=select.disabled=false}
+ }
+ el.append(remove)
  return el
 }
 async function load(reset=false){
