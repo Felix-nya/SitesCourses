@@ -198,6 +198,7 @@ function renderData(){
 
 
 function render(){
+ renderFeedbackButton()
  document.body.classList.toggle('prologue',!!id&&state.index<0)
  document.documentElement.lang=profile.en?'en':'ru'
  renderPage()

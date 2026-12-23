@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ZileCode | Отзывы</title><link rel="stylesheet" href="/admin.css"><script defer src="/admin.js"></script></head>
+<body><main>
+<header><b>ZileCode</b><span>Входящие</span><button hidden id="exit">Выйти</button></header>
+<form id="login"><h1>Отзывы</h1><label>Ключ администратора<input type="password" id="key" autocomplete="current-password" required></label><button>Войти</button></form>
+<p role="alert" id="error"></p>
+<section hidden id="inbox">
+<div class="row"><h1>Отзывы</h1><button id="refresh">Обновить</button></div>
+<p id="bot"></p>
+<form id="filters">
+<select aria-label="Сайт" name="site"><option value="">Все сайты</option></select>
+<select aria-label="Тип" name="kind"><option value="">Все типы</option></select>
+<select aria-label="Статус" name="status"><option value="">Все статусы</option></select>
+<select aria-label="Курс" name="course"><option value="">Все курсы</option></select>
+<input name="q" aria-label="Поиск" placeholder="Текст или номер" maxlength="120"><button>Найти</button>
+</form>
+<p id="summary"></p><div id="rows"></div>
+<div class="row"><button id="prev">← Назад</button><span id="page"></span><button id="next">Далее →</button></div>
+</section></main></body></html>

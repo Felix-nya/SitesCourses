@@ -5,6 +5,7 @@
         X-Content-Type-Options nosniff
         Referrer-Policy strict-origin-when-cross-origin
     }
+    reverse_proxy /api/feedback 127.0.0.1:5187
     file_server
     handle_errors 404 {
         rewrite * /404.html

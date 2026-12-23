@@ -1,0 +1,15 @@
+[Unit]
+Description=ZileCode feedback
+
+[Service]
+WorkingDirectory=%h/zilecode/api
+ExecStart=%h/zilecode/api/Feedback
+UMask=0077
+NoNewPrivileges=true
+LimitCORE=0
+MemoryMax=300M
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=default.target
